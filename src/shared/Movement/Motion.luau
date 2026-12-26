@@ -1,0 +1,165 @@
+-- Shared kinematic solver. The runtime adapter owns the clock and presentation.
+local Rules = require(script.Parent.Rules)
+local World = require(script.Parent.World)
+local Motion = {}
+Motion.__index = Motion
+local Y, ZERO = Vector3.yAxis, Vector3.zero
+
+local function flat(v, up)
+	return v - up * v:Dot(up)
+end
+
+local function limit(v, max)
+	return if v.Magnitude > max then v.Unit * max else v
+end
+
+-- Shortest rotation between support normals. A half-turn has no unique axis.
+function Motion.turn(from, to, right)
+	-- Tiny changes to a nearly opposite normal must not reverse the flip.
+	if from:Dot(to) < -0.985 then
+		local flip = CFrame.fromAxisAngle(right, math.pi)
+		return Motion.turn(-from, to, right) * flip
+	end
+	local axis = from:Cross(to)
+	if axis.Magnitude < 0.00001 then return CFrame.identity end
+	return CFrame.fromAxisAngle(axis.Unit, math.atan2(axis.Magnitude, from:Dot(to)))
+end
+
+function Motion.new(params, height, position, rules)
+	local self = setmetatable({params = params, height = math.max(height, 2.45)}, Motion)
+	self.rules = rules or Rules.resolve("Playground")
+	self:reset(position)
+	return self
+end
+
+function Motion:reset(position)
+	self.pos, self.vel, self.up = position, ZERO, Y
+	self.grounded, self.cooldown, self.grace = false, 0, 0
+	self.queued, self.jumpTime = nil, 0
+	self.flight, self.impact = false, 0
+end
+
+function Motion:request(hit)
+	if hit and self.cooldown <= self.rules.SnapBuffer then
+		self.queued = {point = hit.Position, normal = hit.Normal, life = self.rules.SnapBuffer}
+	end
+end
+
+function Motion:charge()
+	return 1 - self.cooldown / self.rules.Cooldown
+end
+
+function Motion:consume(dt, revalidate)
+	local target = self.queued
+	if not target then return false end
+	target.life -= dt
+	if self.cooldown <= 0 then
+		self.queued = nil
+		if revalidate then
+			local hit = World.validate(self, target.point)
+			if not hit or hit.Normal:Dot(target.normal) < 0.999 then return false end
+			target = {point = hit.Position, normal = hit.Normal}
+		end
+		return self:launch(target)
+	end
+	if target.life <= 0 then self.queued = nil end
+	return false
+end
+
+function Motion:launch(target)
+	local up = target.normal
+	local delta = target.point - self.pos
+	local gap = -delta:Dot(up) - self.height
+	if gap < self.rules.MinGap or (self.grounded and up:Dot(self.up) > 0.995) then return false end
+	-- Estimate flight time along the surface normal. Off-axis aim adds a
+	-- limited lateral impulse, so existing momentum can still carry you past.
+	local speed = self.rules.Boost + math.max(0, -self.vel:Dot(up)) * self.rules.Carry
+	local time = 2 * gap / (math.sqrt(speed * speed + 2 * self.rules.SnapGravity * gap) + speed)
+	local tangent = flat(self.vel, up) * self.rules.Carry
+	local assist = limit(flat(delta, up) / math.max(time, 0.2), self.rules.AssistLimit)
+	self.vel = limit(tangent + assist - up * speed, self.rules.MaxSpeed)
+	self.up, self.grounded, self.flight = up, false, true
+	self.cooldown, self.grace, self.jumpTime = self.rules.Cooldown, 0, 0
+	return true
+end
+
+function Motion:step(dt, wish)
+	local up = self.up
+	self.cooldown = math.max(0, self.cooldown - dt)
+	self.grace = if self.grounded then self.rules.Grace else math.max(0, self.grace - dt)
+	if self.jumpTime > 0 and self.grace > 0 then
+		self.vel = flat(self.vel, up) + up * self.rules.Jump
+		self.grounded, self.grace, self.jumpTime = false, 0, 0
+	end
+	self.jumpTime = math.max(0, self.jumpTime - dt)
+	local lateral = flat(self.vel, up)
+	if self.grounded then
+		-- Brief slide after fast landings gives a window to chain shifts.
+		local accel = if lateral.Magnitude > self.rules.Speed + 1 then self.rules.LandingBrake else self.rules.GroundAcceleration
+		lateral += limit(wish * self.rules.Speed - lateral, accel * dt)
+	elseif wish.Magnitude > 0.01 then
+		local headroom = math.max(0, self.rules.Speed - lateral:Dot(wish.Unit))
+		lateral += wish * math.min(headroom, self.rules.AirAcceleration * dt)
+	end
+	local gravity = if self.flight then self.rules.SnapGravity else self.rules.Gravity
+	self.vel = limit(lateral + up * (self.vel:Dot(up) - gravity * dt), self.rules.MaxSpeed)
+	local incoming = -self.vel:Dot(up)
+	local supported = false
+	-- Let the foot sphere step onto small lips such as the 0.75-stud spawn pad.
+	if self.grounded and lateral.Magnitude > 0.1 then
+		local probe = self.pos + lateral.Unit * (self.rules.Radius + 0.12) + lateral * dt
+		local step = World.ray(self.params, probe, -up * self.height)
+		if step and step.Normal:Dot(up) > 0.995 then
+			local rise = self.height + self.rules.Skin - step.Distance
+			if rise > 0.05 and rise <= 0.9 and not World.sweep(self.params, self.pos + up * 0.9, self.rules.Radius, up * rise) then
+				self.pos += up * rise
+			end
+		end
+	end
+	-- Sweep a capsule along the path and slide against each contact plane.
+	-- Short substeps also handle landing on the thinner floating platforms.
+	local remaining = dt
+	for _ = 1, 3 do
+		local move = self.vel * remaining
+		if move.Magnitude < 0.00001 then break end
+		local nearest
+		for _, offset in {0, self.rules.Radius - self.height, 0.9} do
+			local hit = World.sweep(self.params, self.pos + up * offset, self.rules.Radius, move + move.Unit * self.rules.Skin)
+			if hit and move:Dot(hit.Normal) < -0.000001 and (not nearest or hit.Distance < nearest.Distance) then
+				nearest = hit
+			end
+		end
+		if not nearest then self.pos += move break end
+		local travel = math.clamp(nearest.Distance - self.rules.Skin, 0, move.Magnitude)
+		self.pos += move.Unit * travel
+		remaining *= 1 - travel / move.Magnitude
+		local n = nearest.Normal
+		if n:Dot(up) > 0.72 then supported = true end
+		self.vel = flat(self.vel, n)
+	end
+	-- A short probe stabilizes the feet on seams and recovers shallow
+	-- penetration when a shift changes the capsule's orientation.
+	if incoming >= 0 then
+		local floor = World.ray(self.params, self.pos, -up * (self.height + 0.12))
+		if floor and floor.Normal:Dot(up) > 0.9 then
+			local correction = self.height + self.rules.Skin - floor.Distance
+			if correction > -0.08 or self.grounded then
+				self.pos += up * correction
+				self.vel = flat(self.vel, floor.Normal)
+				supported = true
+			end
+		end
+	end
+	if supported and not self.grounded then
+		self.impact = math.max(self.impact, incoming)
+		self.flight = false
+	end
+	self.grounded = supported
+end
+
+function Motion:advance(dt, wish)
+	local count = math.max(1, math.ceil(dt * 120))
+	for _ = 1, count do self:step(dt / count, wish) end
+end
+
+return Motion

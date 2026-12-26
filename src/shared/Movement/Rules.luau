@@ -1,0 +1,32 @@
+--!strict
+-- All times are in seconds. Distances are in studs.
+local playground = table.freeze({
+	Speed = 20, Jump = 48, Gravity = 122, MaxSpeed = 106,
+	GroundAcceleration = 155, LandingBrake = 68, AirAcceleration = 53,
+	Boost = 34, Carry = 0.78, SnapGravity = 98, AssistLimit = 56,
+	Cooldown = 0.52, SnapBuffer = 0.13, JumpBuffer = 0.14, Grace = 0.10,
+	Radius = 1.38, Skin = 0.035, MinGap = 0.15, AimRange = 230,
+	AllowReset = true,
+})
+export type Rules = typeof(playground)
+
+local function competitive(speed: number, maxSpeed: number, cooldown: number): Rules
+	local rules = table.clone(playground)
+	rules.Speed, rules.MaxSpeed, rules.Cooldown = speed, maxSpeed, cooldown
+	rules.AllowReset = false
+	return table.freeze(rules)
+end
+
+local hider = competitive(20, 106, 5)
+local seeker = competitive(22, 112, 4)
+
+local function resolve(preset: string, role: string?): Rules
+	if preset == "Playground" and role == nil then return playground end
+	if preset == "Competitive" then
+		if role == "Hider" then return hider end
+		if role == "Seeker" then return seeker end
+	end
+	error("Invalid movement preset or role")
+end
+
+return table.freeze({resolve = resolve})

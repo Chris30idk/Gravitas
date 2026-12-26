@@ -6,6 +6,7 @@ local Actions = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local player = Players.LocalPlayer
 local Motion = require(script:WaitForChild("SnapMotion"))
+local World = require(game.ReplicatedStorage.Shared.Movement.World)
 local Display = require(script:WaitForChild("SnapDisplay"))
 local Locomotion = require(script:WaitForChild("Locomotion"))
 local SnapView = require(script:WaitForChild("SnapView"))
@@ -41,10 +42,7 @@ local function run(character, root, humanoid)
 	local function origin()
 		return spawnPad.Position + Y * (spawnPad.Size.Y * 0.5 + height + 0.1)
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = {arena, spawnPad}
-	params.RespectCanCollide = true
+	local params = World.params(arena, spawnPad)
 	local body = Motion.new(params, height, origin())
 	local hud = Display.new(player:WaitForChild("PlayerGui"), touch, character)
 	local yaw = CFrame.identity
@@ -127,7 +125,7 @@ local function run(character, root, humanoid)
 		if blocked() then return Enum.ContextActionResult.Pass end
 		if state == Enum.UserInputState.Begin then
 			if name == "Snap" then body:request(current)
-			elseif name == "Home" then reset() end
+			elseif name == "Home" and body.rules.AllowReset then reset() end
 		end
 		return Enum.ContextActionResult.Sink
 	end
@@ -138,12 +136,12 @@ local function run(character, root, humanoid)
 	Actions:SetPosition("Snap", UDim2.new(1, -165, 1, -155))
 	Actions:SetPosition("Home", UDim2.new(1, -85, 0, 24))
 	connect(Input.JumpRequest, function()
-		if not blocked() then body.jumpTime = 0.14 end
+		if not blocked() then body.jumpTime = body.rules.JumpBuffer end
 	end)
 	connect(Input.InputBegan, function(key, used)
 		if key.UserInputType == Enum.UserInputType.MouseButton2 then applyMouseBehavior() end
 		if used or blocked() then return end
-		if key.KeyCode == Enum.KeyCode.Space or key.KeyCode == Enum.KeyCode.ButtonA then body.jumpTime = 0.14 end
+		if key.KeyCode == Enum.KeyCode.Space or key.KeyCode == Enum.KeyCode.ButtonA then body.jumpTime = body.rules.JumpBuffer end
 	end)
 	connect(Input.InputEnded, function(key)
 		if key.UserInputType == Enum.UserInputType.MouseButton2 then applyMouseBehavior() end
@@ -182,14 +180,7 @@ local function run(character, root, humanoid)
 		if point.X < 0 or point.Y < 0 or point.X > size.X * 2 or point.Y > size.Y * 2 then return nil end
 		local function cast(x, y)
 			local ray = cam:ViewportPointToRay(point.X + x, point.Y + y)
-			local hit = workspace:Raycast(ray.Origin, ray.Direction * 230, params)
-			if not hit or not hit.Instance:HasTag("GravitySurface") then return nil end
-			if body.grounded and hit.Normal:Dot(body.up) > 0.995 then return nil end
-			local delta = hit.Position - body.pos
-			if -delta:Dot(hit.Normal) <= body.height + 0.15 then return nil end
-			local blocker = workspace:Raycast(body.pos, delta * 0.995, params)
-			if blocker then return nil end
-			return hit
+			return World.aim(body, ray)
 		end
 		local hit = cast(0, 0)
 		if hit then return hit end
@@ -237,8 +228,7 @@ local function run(character, root, humanoid)
 		local wish = yaw.RightVector * move.X - yaw.LookVector * move.Z
 		if wish.Magnitude > 1 then wish = wish.Unit end
 		local before = body.pos
-		local count = math.max(1, math.ceil(dt * 120))
-		for _ = 1, count do body:step(dt / count, wish) end
+		body:advance(dt, wish)
 		locomotion:update(body, tangent(body.pos - before, body.up).Magnitude, dt)
 		if (body.pos - spawnPad.Position).Magnitude > 165 then reset() end
 		if body.impact > 18 then
