@@ -1,0 +1,51 @@
+# Gravitas | Gravity Snap v0.2
+
+For the full game plan, implementation roadmap and decision backlog, start with
+[docs/START-HERE.md](docs/START-HERE.md). The documents distinguish the
+current accepted playground prototype from proposed competitive settings.
+
+Single-player Roblox Studio movement prototype. Open Place3 with Rojo connected
+and press Play (F5). Move the cursor over the amber wall and press Q.
+For a repeatable route, press V to center aim, R to reset, then tap Q
+twice about 0.6 seconds apart to redirect toward the ceiling mid-flight.
+
+| Input | Action |
+| --- | --- |
+| Mouse / wheel | Aim at the cursor by default / zoom |
+| Hold right mouse and drag | Orbit in free aim |
+| Q | Snap to a cyan target |
+| WASD | Move relative to your new surface |
+| Space | Jump away from your current surface |
+| R | Reset position, orientation and momentum |
+| Shift or V | Switch between cursor aim and locked center aim |
+
+The reticle turns amber during cooldown. The cyan surface ring shows the aim
+point. Existing velocity and obstacles can change the actual landing point.
+Try aiming slightly against your direction of travel to compensate.
+
+## Source and checks
+
+- src/client/init.client.luau handles input, aim and the camera boom.
+- src/client/SnapView.luau eases orientation changes from the current view.
+- src/client/Locomotion.luau drives the avatar's existing animations using
+  surface-relative travel and falls back to joint poses if clips are missing.
+- src/client/SnapMotion.luau simulates motion and swept contacts. Start tuning
+  at the constants near the top. Carry is 0.78, cooldown is 0.52 s and
+  the final 0.13 s accepts buffered input. Running speed is 20 studs/s
+  and the flight speed limit is 106 studs/s.
+- src/client/SnapDisplay.luau handles the reticle, status, sounds and trails.
+- src/server/init.server.luau supplies a Studio-only fallback chamber for a
+  fresh build where the hand-built arena is absent. It reproduces the 17
+  collision surfaces with simplified decoration.
+- To rerun the regression checks, paste tests/MovementChecks.luau into the
+  client Command Bar during Play. It simulates a separate body in the arena.
+
+Use `rojo serve` from this directory to sync scripts to the open place. Save
+the place in Studio to keep the original arena. To test a separate local
+build, run `rojo build -o Gravitas.rbxlx` and open that file in Studio.
+
+This prototype anchors and moves the local character. It does not replicate
+or validate movement on the server. Use a single Studio player. Only the
+test arena and spawn are collision candidates. Target parts must have the
+GravitySurface tag. Keyboard and mouse on R15 are the tested controls.
+Touch and controller input are experimental.
