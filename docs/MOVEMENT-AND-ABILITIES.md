@@ -11,6 +11,8 @@
 | Momentum carry | 0.78 | 0.78 | 0.78 |
 | Jump speed | 48 studs/s | Start same | Start same |
 | Snap impulse / gravity | 34 / 98 | Start same | Start same |
+| Ordinary gravity | 122 studs/s² | Start same | Start same |
+| Snap buffer / jump buffer / grace | 0.13 / 0.14 / 0.10 s | Start same | Start same |
 
 The competitive settings are proposals. Preserve the fast playground preset to test difficult movement chains. Compare 5 seconds to 3 seconds or rechargeable charges using real matches, without tweaking every parameter simultaneously.
 
@@ -18,7 +20,7 @@ The competitive settings are proposals. Preserve the fast playground preset to t
 
 Keep personal gravity, directional running, jumping, free aim, optional locked aim, and a forgiving target selection available to every player.
 
-The user wants an original parkour foundation with the responsiveness of Untitled Tag Game. Proposed additions to universal movement are ordinary sprinting, sliding, vaulting and a basic landing roll. Decide which actions everyone can perform after building and testing the basic versions, so enhanced builds do not simply gate essential controls.
+The [movement specification](MOVEMENT-ARCHITECTURE.md) owns input priority, momentum and networking decisions. Test sprint acceleration, sliding, vaulting and landing rolls as possible shared actions. Keep basic routes open to beginners.
 
 ### Input design (proposed)
 
@@ -29,7 +31,7 @@ The user wants an original parkour foundation with the responsiveness of Untitle
 | Snap | Q | Q / controller trigger / touch button |
 | Jump | Space | Space; contextual vault/wall kick if equipped and valid |
 | Crouch/slide | Not implemented | Ctrl or C; landing-window roll if valid |
-| Aim mode | Shift or V | Keep V or optional Shift; decide before adding a dedicated sprint bind |
+| Aim mode | Shift or V | Preserve both toggles. Test automatic sprint before adding a new bind. |
 | Role abilities | Not implemented | Two clear rebindable buttons |
 | Reset | R | Practice only. No exploitable instant reset in matches. |
 

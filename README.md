@@ -4,7 +4,7 @@ For the full game plan, implementation roadmap and decision backlog, start with
 [docs/START-HERE.md](docs/START-HERE.md). The documents distinguish the
 current accepted playground prototype from proposed competitive settings.
 
-Single-player Roblox Studio movement prototype. Open Place3 with Rojo connected
+Single-player Roblox Studio movement prototype. Open the Gravitas test place with Rojo connected
 and press Play (F5). Move the cursor over the amber wall and press Q.
 For a repeatable route, press V to center aim, R to reset, then tap Q
 twice about 0.6 seconds apart to redirect toward the ceiling mid-flight.
@@ -49,3 +49,20 @@ or validate movement on the server. Use a single Studio player. Only the
 test arena and spawn are collision candidates. Target parts must have the
 GravitySurface tag. Keyboard and mouse on R15 are the tested controls.
 Touch and controller input are experimental.
+
+## Local checkpoint
+
+`gravity-snap-v0.2` preserves the accepted Rojo source, checks and pre-migration docs.
+The hand-built Studio place needs its own backup. See the
+[movement specification](docs/MOVEMENT-ARCHITECTURE.md) for planned changes.
+
+This workspace denied creation of `.git`. From the project root, use the
+alternate Git directory below while it exists. A regular clone uses ordinary Git commands.
+
+```powershell
+git --git-dir=.gravitas-git status
+git --git-dir=.gravitas-git log --oneline --decorate
+git --git-dir=.gravitas-git archive --format=zip -o "$env:TEMP\Gravitas-v0.2.zip" gravity-snap-v0.2
+```
+
+Extract the archive in an empty folder to test the baseline separately.

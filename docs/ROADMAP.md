@@ -12,15 +12,17 @@ Status key: [x] completed or observed in the current prototype; [ ] remaining. E
 - [x] R15 walk/run/jump/fall animation integration and fallback.
 - [x] Optional locked/free aim, Shift or V toggle.
 - [x] Repeatable movement regression script.
-- [ ] Save the current place privately in Studio, preserve a checkpoint and initialize Git/version tracking if not present. Verify a restoreable copy before changing core physics.
+- [x] Local Git checkpoint `gravity-snap-v0.2`. Restored 18 files, compared text after newline normalization and built the restored project with Rojo. See [restore instructions](../README.md#local-checkpoint).
+- [ ] Verify a separate Studio place backup including the hand-built arena and spawn. Rerun the client checks and record baseline routes before changing physics.
 - [ ] Move tuning parameters into named playground/test/match configuration, preserve V0.2 values in lab and add 5s/4s experimental match cooldowns plus clear recharge UI.
 
 **Gate:** user can reproduce the accepted movement on demand, restore it safely, and change cooldown without modifying movement code.
 
 ## 1 — Multiplayer foundation (P0, deepest technical risk)
 
-- [ ] Investigate a robust replicated character/controller approach. Current script anchors and moves the local avatar, which cannot form a reliable competitive networked game.
-- [ ] Establish shared movement state and per-surface collision rules on client/server. Keep responsive client prediction and server validation, correction and authoritative match outcomes.
+- [x] Define the [movement contracts and authority trial](MOVEMENT-ARCHITECTURE.md). The runtime still uses the local controller.
+- [ ] Extract the shared step and world queries behind the existing playground interface. Compare to v0.2 at several frame rates. Check snap versus jump, exact buffer expiry, blocked targets and interrupted half-turns.
+- [ ] In a test copy, prove one predicted snap and a rejected snap with correction. Verify anchored root prediction, rollback of queued inputs, streaming and cue deduplication before migrating the rest.
 - [ ] Server-side time, snap availability, surface validity, speed limits and role state.
 - [ ] Replicate gravity orientation, movement, animation and necessary feedback to observers.
 - [ ] Test two clients in Studio with independent movement, nearby geometry and simulated latency. Handle respawn, character replacement, focus changes, disconnect, cleanup.
@@ -42,8 +44,7 @@ Status key: [x] completed or observed in the current prototype; [ ] remaining. E
 
 ## 3 — Grounded parkour and limited ability ecosystem (P1)
 
-- [ ] Add basic slide, slide-jump, landing response and wall kick in small independent changes. Decide universal vs build variants after trying them.
-- [ ] Add simple vaulting, air brake and gravity rebound if they provide fresh decisions without invalidating the core cooldown.
+- [ ] Follow the [movement candidate order](MOVEMENT-AND-ABILITIES.md#first-movement-additions-in-order). Test one transition at a time and decide universal vs build membership through chases.
 - [ ] Improve camera collision, animation blending, coyote/buffer windows, input feedback, midair steering and motion settings.
 - [ ] Build simple data-driven loadout selector. Validate three slots/six-point budget and legal moves server-side; use a beginner preset.
 - [ ] Add Pulse (seeker) and Decoy/Emergency Shift (hider), test them separately, then add a second distinct option per role.

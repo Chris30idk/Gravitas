@@ -43,10 +43,10 @@ Initial private tests should use a 1v1 or 1v2 setup; expand toward a 1–2 seeke
 
 Gravity Snap redirects individual gravity toward an aim-selected surface. It preserves a fraction of momentum, gives a launch impulse, lands with satisfying feedback and lets players walk normally in the new orientation.
 
-The full movement system is documented in [MOVEMENT-AND-ABILITIES.md](MOVEMENT-AND-ABILITIES.md). Key choices:
+See the [movement specification](MOVEMENT-ARCHITECTURE.md) for design references and rules, and [movement and abilities](MOVEMENT-AND-ABILITIES.md) for tuning and candidates.
 
 - Universal Gravity Snap, running, directional movement, jumping and assisted targeting.
-- Free cursor and locked aim must both work. Smooth 180-degree transitions and camera collision handling are essential.
+- Default to adjustable third person with free cursor and optional locked aim. Preserve smooth 180-degree transitions and camera collision handling. Test corner peeking during chases.
 - Leading competitive setting: a single snap with 5s cooldown (hider), around 4s (seeker); compare actual chases before locking values.
 - Candidate universal parkour foundation: sprinting, sliding, simple vaulting and landing rolls. The user has expressed interest in the responsiveness of Untitled Tag Game, but exact universal-versus-equipped membership remains open.
 - Specialized, mutually exclusive build choices provide distinct playstyles and meaningful weaknesses. Avoid forcing beginners to learn every technique.

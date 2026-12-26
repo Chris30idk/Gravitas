@@ -19,48 +19,13 @@ Current run instructions and controls are in [../README.md](../README.md).
 
 **Important limitations:** the client locally anchors/moves its character. The server does not own/validate movement, matchmaking, captures or loadouts. The test chamber and spawn are the current collision candidates. The server fallback arena runs in Studio only; building a fresh place from Rojo reproduces gameplay collision geometry on Play, not the hand-authored Studio model or a production map. The accepted PC prototype does not demonstrate mobile/controller or multiplayer readiness.
 
-## Architecture direction (proposed; adapt to the implementation)
+## Architecture direction
 
-Separate the simulation from input, presentation, transport and gameplay rules. Migrate incrementally from existing modules to avoid breaking the accepted feel.
+Use [MOVEMENT-ARCHITECTURE.md](MOVEMENT-ARCHITECTURE.md) for the shared solver, presets, input priority, authority trial and regression gates. Keep the existing Rojo roots. Add files only as a tested feature needs them.
 
-```text
-src/
-  shared/
-    Config/         movement and map/match presets
-    Movement/       shared types, simulation, collision and action definitions
-    Loadouts/       validated definitions and requirements
-    Networking/     request and state serialization schemas
-  client/
-    Input/          PC, touch, gamepad and action routing
-    Movement/       prediction, local presentation, reconciliation
-    Camera/         orientation, collision, aim modes and motion settings
-    UI/             HUD, loadout, lobby and results
-    Effects/        animation, VFX, audio and cosmetic presentation
-  server/
-    Movement/       authority, validation and replication
-    Matches/        role assignment, state machine, timers, capture and score
-    Loadouts/       ownership/equip validation, authoritative cooldowns
-    Maps/           map selection, spawns, valid surface registry
-    Data/           persistence, inventory, progression and purchases (later)
-tests/              reproducible behavior and acceptance checks
-docs/               design and roadmap reference
-```
-
-This is a direction, not a requirement to create empty directories immediately. Keep the current entry scripts as orchestrators when extracting modules. Do not rewrite the accepted controller from scratch unless profiling/testing requires a different approach.
-
-### Simulation and networking
-
-- Define one simulation contract with surface-relative up, position, velocity, support/air state, active move, timing/cooldowns, alive/role status and legal inputs. Share constants and state transitions.
-- Investigate server authority with client prediction and reconciliation, or a Roblox-supported network-owned physics controller with strict server validation. Benchmark latency, collision correctness, LocalScript/player rig behaviors and security tradeoffs before choosing.
-- Prefer bounded fixed simulation steps and swept collision; interpolation for observers. Visual feedback can be local; match outcomes are authoritative.
-- Clients send input/target requests, not instructions to grant speed, award tags, activate cooldowns or change wins. Validate finite vectors, time/rate, legal targets, line of sight, surface/arena membership, plausible velocity/distance and state transitions.
-- Use server-controlled timestamps and role/config. Determine capture from validated positions and line-of-sight checks; rate limit requests and test high latency without making seekers or hiders unfair.
-- Avoid trusting client-selected ability, score, inventory, price or reward data. Treat resets, disconnects and respawns as first-class state transitions. Never expose private development reset in public competitive matches.
-- Plan bandwidth and observer interpolation before adding high-frequency VFX. No per-frame reliable remotes for cosmetic effects. Keep physics and camera separate.
-
-### Mobility and abilities
-
-Data-driven definition per ability/move: id, description, input/context, point cost, role eligibility, cooldown, charges if any, allowed state, execution and termination conditions, animation/audio/VFX hooks, and telemetry event if appropriate. Separate reusable logic from balance settings. Explicit movement action state machine and bounded speed/impulse stack; test transitions between slide, jump, support, snap, capture and role effects.
+- Shared code defines movement and rules. Client code handles intent, presentation and prediction integration. Server code owns player lifecycle, role assignment, match state and authoritative outcomes.
+- Future capture checks use server positions, reach, line of sight and cooldown. Keep captures and rewards outside replayable effects. Validate loadouts, inventory, purchases and rewards on the server.
+- For mobility and role selection see [MOVEMENT-AND-ABILITIES.md](MOVEMENT-AND-ABILITIES.md). Keep loadout eligibility and point costs separate from the physics of an action.
 
 ### Maps
 
@@ -80,7 +45,7 @@ Use the platform's rig/animation infrastructure or original generated keyframes 
 6. Document what was actually verified, what is experimental, and any user feedback/decisions.
 7. Commit small checkpoints once Git is configured. Save Studio map/place assets too, because they do not automatically flow back into Rojo source.
 
-Proposed tooling: Git first, then StyLua, Selene, Luau language server with Studio API types, and testing automation as useful. Aftman already pins Rojo. Wally is optional when an actual dependency is needed. Keep third-party dependencies minimal. Do not claim lint/type/test tooling is installed until verified.
+See [local Git instructions](../README.md#local-checkpoint). Aftman pins Rojo. Consider formatting, static checks and test automation as needed.
 
 ## Test matrix
 
@@ -101,4 +66,4 @@ When a test is automated, label which state or behavior it covers; automated phy
 
 ## Immediate handoff
 
-Do not change the accepted 0.52-second playground baseline silently. First create a distinct competitive preset and a version checkpoint, then prioritize multiplayer movement and basic capture over extra content. The next release is V0.3 once there is an independently testable multiplayer chase; use the numbered gates in [ROADMAP.md](ROADMAP.md).
+Follow [roadmap gates 0 and 1](ROADMAP.md). The next release is V0.3 once there is an independently testable multiplayer chase.
