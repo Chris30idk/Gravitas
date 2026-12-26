@@ -13,19 +13,17 @@ Status key: [x] completed or observed in the current prototype; [ ] remaining. E
 - [x] Optional locked/free aim, Shift or V toggle.
 - [x] Repeatable movement regression script.
 - [x] Local Git checkpoint `gravity-snap-v0.2`. Restored 18 files, compared text after newline normalization and built the restored project with Rojo. See [restore instructions](../README.md#local-checkpoint).
-- [ ] Verify a separate Studio place backup including the hand-built arena and spawn. Rerun the client checks and record baseline routes before changing physics.
-- [ ] Move tuning parameters into named playground/test/match configuration, preserve V0.2 values in lab and add 5s/4s experimental match cooldowns plus clear recharge UI.
+- [x] Save the hand-built place separately, check the backup file and rerun the client movement suite. Reopen the backup before relying on it for restoration.
+- [x] Extract Playground and Competitive presets with 5s/4s experimental cooldowns. Trial HUD shows remaining seconds.
 
 **Gate:** user can reproduce the accepted movement on demand, restore it safely, and change cooldown without modifying movement code.
 
 ## 1 — Multiplayer foundation (P0, deepest technical risk)
 
-- [x] Define the [movement contracts and authority trial](MOVEMENT-ARCHITECTURE.md). The runtime still uses the local controller.
-- [ ] Extract the shared step and world queries behind the existing playground interface. Compare to v0.2 at several frame rates. Check snap versus jump, exact buffer expiry, blocked targets and interrupted half-turns.
-- [ ] In a test copy, prove one predicted snap and a rejected snap with correction. Verify anchored root prediction, rollback of queued inputs, streaming and cue deduplication before migrating the rest.
-- [ ] Server-side time, snap availability, surface validity, speed limits and role state.
-- [ ] Replicate gravity orientation, movement, animation and necessary feedback to observers.
-- [ ] Test two clients in Studio with independent movement, nearby geometry and simulated latency. Handle respawn, character replacement, focus changes, disconnect, cleanup.
+- [x] Define [movement contracts](MOVEMENT-ARCHITECTURE.md) and extract shared solver, world queries and presets. Compare to v0.2 (1,260 simulated frames). Keep MovementChecks and SharedChecks.
+- [x] Trial server simulation, predicted anchored root, server time, snap rules, speed bounds and fixed Hider role.
+- [x] [Studio pair test](../README.md#multiplayer-trial) for independent motion, observed orientation, run/jump clips, rejected prediction, early snap, final position agreement and character replacement under simulated delay and loss.
+- [ ] Check immediate spawn, buffered rollback, cue duplication, streaming boundaries, focus changes and disconnect cleanup. Compare camera and controls in a manual chase before migration.
 - [ ] Basic server-authoritative tag with configurable reach, LOS, cooldown, prevention of through-wall captures and duplicated rewards.
 - [ ] Create a basic manual two-player chase scenario and scope out exploit validation.
 

@@ -104,6 +104,9 @@ function Display:update(motion, hit, pulse, paused, point, cursorAim)
 		self.cursorAim = cursorAim
 		self.help.Text = if cursorAim then "Q  Snap    RMB  Orbit    Shift / V  Lock    R  Reset"
 			else "Q  Snap    Space  Jump    Shift / V  Unlock    R  Reset"
+		if not motion.rules.AllowReset then
+			self.help.Text = self.help.Text:gsub("    R  Reset", "")
+		end
 	end
 	self.ring.Position = UDim2.fromOffset(point.X, point.Y)
 	for _, trail in self.trails do trail.Enabled = motion.flight and motion.vel.Magnitude > 30 end
@@ -123,6 +126,9 @@ function Display:update(motion, hit, pulse, paused, point, cursorAim)
 	self.readout.TextColor3 = color
 	local state = if paused then "MENU" elseif not ready then "CHARGING"
 		elseif hit then "SNAP READY" elseif motion.grounded then "GROUND" else "AIR"
+	if not paused and not ready and not motion.rules.AllowReset then
+		state = string.format("CHARGING %.1fs", math.ceil(motion.cooldown * 10) / 10)
+	end
 	self.readout.Text = string.format("%s    /    %d studs/s", state, math.round(motion.vel.Magnitude))
 	self.fill.BackgroundColor3 = color
 	self.fill.Size = UDim2.new(motion:charge(), 0, 0, 3)

@@ -10,6 +10,12 @@ local World = require(game.ReplicatedStorage.Shared.Movement.World)
 local Display = require(script:WaitForChild("SnapDisplay"))
 local Locomotion = require(script:WaitForChild("Locomotion"))
 local SnapView = require(script:WaitForChild("SnapView"))
+local Trial
+if Run:IsStudio() and workspace:GetAttribute("GravitasTrial") then
+	local simulation = game.ReplicatedStorage:WaitForChild("Simulation")
+	require(simulation).Start()
+	Trial = require(simulation.Presentation)
+end
 local arena = workspace:WaitForChild("GravitySnapTestArena", 10)
 if not arena then
 	warn("Gravity Snap requires Workspace.GravitySnapTestArena. Using standard movement.")
@@ -44,6 +50,7 @@ local function run(character, root, humanoid)
 	end
 	local params = World.params(arena, spawnPad)
 	local body = Motion.new(params, height, origin())
+	local trial = Trial and Trial.new(player, root)
 	local hud = Display.new(player:WaitForChild("PlayerGui"), touch, character)
 	local yaw = CFrame.identity
 	local facing = yaw.LookVector
@@ -124,24 +131,29 @@ local function run(character, root, humanoid)
 	local function action(name, state)
 		if blocked() then return Enum.ContextActionResult.Pass end
 		if state == Enum.UserInputState.Begin then
-			if name == "Snap" then body:request(current)
-			elseif name == "Home" and body.rules.AllowReset then reset() end
+			if name == "Snap" then
+				if trial then trial:snap(current) else body:request(current) end
+			elseif name == "Home" and not trial and body.rules.AllowReset then reset() end
 		end
 		return Enum.ContextActionResult.Sink
 	end
 	Actions:BindAction("Snap", action, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonR2)
-	Actions:BindAction("Home", action, true, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
+	if not trial then
+		Actions:BindAction("Home", action, true, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
+		Actions:SetTitle("Home", "Reset")
+		Actions:SetPosition("Home", UDim2.new(1, -85, 0, 24))
+	end
 	Actions:SetTitle("Snap", "Snap")
-	Actions:SetTitle("Home", "Reset")
 	Actions:SetPosition("Snap", UDim2.new(1, -165, 1, -155))
-	Actions:SetPosition("Home", UDim2.new(1, -85, 0, 24))
-	connect(Input.JumpRequest, function()
-		if not blocked() then body.jumpTime = body.rules.JumpBuffer end
-	end)
+	local function jump()
+		if blocked() then return end
+		if trial then trial:jump() else body.jumpTime = body.rules.JumpBuffer end
+	end
+	connect(Input.JumpRequest, jump)
 	connect(Input.InputBegan, function(key, used)
 		if key.UserInputType == Enum.UserInputType.MouseButton2 then applyMouseBehavior() end
 		if used or blocked() then return end
-		if key.KeyCode == Enum.KeyCode.Space or key.KeyCode == Enum.KeyCode.ButtonA then body.jumpTime = body.rules.JumpBuffer end
+		if key.KeyCode == Enum.KeyCode.Space or key.KeyCode == Enum.KeyCode.ButtonA then jump() end
 	end)
 	connect(Input.InputEnded, function(key)
 		if key.UserInputType == Enum.UserInputType.MouseButton2 then applyMouseBehavior() end
@@ -187,7 +199,7 @@ local function run(character, root, humanoid)
 		local d = math.clamp(size.Y * 0.035, 6, 22)
 		return cast(0, -d) or cast(-d, 0) or cast(d, 0) or cast(0, d)
 	end
-	root.Anchored = true
+	if not trial then root.Anchored = true end
 	humanoid.AutoRotate = false
 	humanoid.EvaluateStateMachine = false
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
@@ -214,23 +226,32 @@ local function run(character, root, humanoid)
 			yaw *= CFrame.Angles(0, -delta.X * 0.003, 0)
 			pitch = math.clamp(pitch - delta.Y * 0.003, -1.49, 1.49)
 		end
-		local lastUp = body.up
-		if body:consume(dt) then
+		local lastUp, before = body.up, body.pos
+		local launched
+		if trial then
+			local ready, fresh = trial:read(body)
+			if not ready then return end
+			launched = fresh
+		else
+			launched = body:consume(dt)
+		end
+		if launched or (trial and lastUp:Dot(body.up) < 0.99999) then
 			local rotation = Motion.turn(lastUp, body.up, yaw.RightVector)
 			yaw = (rotation * yaw):Orthonormalize()
 			facing = tangent(rotation:VectorToWorldSpace(facing), body.up).Unit
 			pitch = math.clamp(pitch * 0.2, -0.14, 0.14)
 			camera:begin(yaw * CFrame.Angles(pitch, 0, 0), lastUp, body.up)
-			hud.launch:Play()
-			pulse = 1
+			if launched then
+				hud.launch:Play()
+				pulse = 1
+			end
 		end
 		local move = if paused then ZERO else movement()
 		local wish = yaw.RightVector * move.X - yaw.LookVector * move.Z
 		if wish.Magnitude > 1 then wish = wish.Unit end
-		local before = body.pos
-		body:advance(dt, wish)
-		locomotion:update(body, tangent(body.pos - before, body.up).Magnitude, dt)
-		if (body.pos - spawnPad.Position).Magnitude > 165 then reset() end
+		if trial then trial:send(wish, paused) else body:advance(dt, wish) end
+		locomotion:update(body, tangent(body.pos - before, body.up).Magnitude, dt, trial ~= nil)
+		if not trial and (body.pos - spawnPad.Position).Magnitude > 165 then reset() end
 		if body.impact > 18 then
 			kick = math.min(1, body.impact / 90)
 			hud.land.Volume = 0.15 + 0.3 * kick
@@ -243,7 +264,7 @@ local function run(character, root, humanoid)
 		local target = CFrame.lookAlong(ZERO, facing, body.up)
 		local rate = if avatarFrame.UpVector:Dot(body.up) < 0 then 7 else 16
 		avatarFrame = avatarFrame:Lerp(target, 1 - math.exp(-rate * dt))
-		root.CFrame = avatarFrame + body.pos
+		if not trial then root.CFrame = avatarFrame + body.pos end
 
 		local view = camera:step(yaw * CFrame.Angles(pitch, 0, 0), dt)
 		local offset = view.UpVector * (1.85 - kick * 0.18) + view.RightVector * 2.45
@@ -278,7 +299,8 @@ local function run(character, root, humanoid)
 		Input.MouseBehavior, Input.MouseIconEnabled = previous.behavior, previous.cursor
 		workspace.CurrentCamera.CameraType = previous.mode
 		workspace.CurrentCamera.FieldOfView = previous.fov
-		if root.Parent then root.Anchored = previous.anchored end
+		if trial then trial:destroy()
+		elseif root.Parent then root.Anchored = previous.anchored end
 		if humanoid.Parent then
 			humanoid.AutoRotate, humanoid.EvaluateStateMachine = previous.auto, previous.machine
 		end

@@ -19,15 +19,14 @@ Last organized: 2026-12-26. This document reflects the current design discussion
 
 - **Implemented and accepted in playtesting:** single-player Gravity Snap, momentum retention, wall/ceiling traversal, assisted targeting, camera easing, animations, optional mouse lock and feedback.
 - **Source checkpoint** — `gravity-snap-v0.2` at `b963e78`. [Git and restore instructions](../README.md#local-checkpoint). Studio geometry is separate. A fresh build generates a simplified chamber on Studio Play.
-- **Current prototype is not the live game:** Q still uses a 0.52-second cooldown. Player collisions, replicated movement, capture, roles, rounds, loadouts, persistence and competitive balance are not implemented.
-- **Leading design choice:** start with one gravity shift every 5 seconds for hiders and around 4 seconds for seekers. Validate against shorter alternatives. This has not been implemented or tested.
+- **Default playground** - local movement, 0.52 s cooldown, R reset. Local backup `Gravitas-v0.2-backup.rbxl` is separate from Git.
+- **[Studio multiplayer trial](../README.md#multiplayer-trial)** - server simulation, prediction, replicated avatars, 5 s cooldown for both players. Seeker (4 s) exists in Rules only. No player collision, capture, role assignment, rounds or loadouts.
 
 ## Next session — first achievable milestone
 
-1. Verify a separate Studio place backup. Record the baseline routes and buffer boundaries.
-2. Extract Playground and Competitive settings, then the shared solver. Verify playground parity after each change.
-3. Trial Server Authority in a place copy. Validate one predicted snap and correction before migrating the controller.
-4. Verify the two-client chase, then add basic tag and rounds. Use [roadmap gates 0–2](ROADMAP.md) before adding parkour.
+1. Repeat the automated pair check after network changes. Inspect early spawn, buffered corrections, focus, disconnects and cue replay.
+2. Play a manual two-person chase in the trial. Check aim, reversal comfort and observer readability.
+3. Add server-side tag and role assignment, then rounds. Use [roadmap gates 0-2](ROADMAP.md) before adding parkour.
 
 Stop adding content if the chase is not enjoyable yet. Use the roadmap's acceptance criteria before expanding.
 

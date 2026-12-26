@@ -1,0 +1,51 @@
+{
+  "name": "GravitasTrial",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "../src/shared"
+      },
+      "Simulation": {
+        "$path": "authority"
+      },
+      "CorrectionCheck": {
+        "$path": "CorrectionCheck.luau"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "../src/server"
+      },
+      "StartTrial": {
+        "$path": "StartTrial.server.luau"
+      },
+      "GravitasPairProbe": {
+        "$path": "TwoClientCheck.server.luau"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "../src/client"
+        },
+        "GravitasPairProbe": {
+          "$path": "TwoClientCheck.client.luau"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "AuthorityMode": "Server",
+        "NextGenerationReplication": "Enabled",
+        "PlayerScriptsUseInputActionSystem": "Enabled",
+        "SignalBehavior": "Deferred",
+        "UseFixedSimulation": "Enabled"
+      },
+      "$attributes": {
+        "GravitasTrial": true
+      }
+    }
+  }
+}

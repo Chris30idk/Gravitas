@@ -14,7 +14,7 @@
 | Ordinary gravity | 122 studs/s² | Start same | Start same |
 | Snap buffer / jump buffer / grace | 0.13 / 0.14 / 0.10 s | Start same | Start same |
 
-The competitive settings are proposals. Preserve the fast playground preset to test difficult movement chains. Compare 5 seconds to 3 seconds or rechargeable charges using real matches, without tweaking every parameter simultaneously.
+Both proposed presets exist in `src/shared/Movement/Rules.luau`. Only Hider runs in the multiplayer trial. Preserve the fast playground for chains. Compare 5 seconds to 3 seconds or rechargeable charges in real matches, varying one parameter at a time.
 
 ## Base movement
 

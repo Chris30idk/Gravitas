@@ -5,19 +5,22 @@
 | Path | Current responsibility |
 | --- | --- |
 | src/client/init.client.luau | Input, assisted surface targeting, avatar pose, local character motion integration, camera and lifecycle |
-| src/client/SnapMotion.luau | Collision sweeps, local simulated position/velocity/gravity, movement state and snap logic |
+| src/client/SnapMotion.luau | Compatibility import for the playground |
 | src/client/SnapView.luau | Eases changes in camera orientation including half-turns |
 | src/client/Locomotion.luau | Drives existing avatar locomotion animations based on speed/state, with joint fallback |
 | src/client/SnapDisplay.luau | Valid target display, recharge HUD, launch/impact audio and boot trails |
 | src/server/init.server.luau | Generates a simplified test chamber in Studio Play when the hand-built model is absent |
-| src/shared | Shared code; starter sample remains |
+| src/shared/Movement | Motion solver, World queries and validation, immutable Rules presets |
+| tests/authority.project.json | Separate Studio build, Server Authority and automatic test entry points |
+| tests/authority | Fixed simulation, input contexts, rollback state, rig tracks and client presentation adapter |
+| tests/SharedChecks.luau | Rules, validation, buffer timing, speed and landing checks |
 | tests/MovementChecks.luau | Client Command Bar regression suite for separate simulated movement body, collision and camera transitions |
 | default.project.json | Rojo mapping for shared, server and client scripts and base place configuration |
 | aftman.toml | Pins Rojo 7.8.1 |
 
 Current run instructions and controls are in [../README.md](../README.md).
 
-**Important limitations:** the client locally anchors/moves its character. The server does not own/validate movement, matchmaking, captures or loadouts. The test chamber and spawn are the current collision candidates. The server fallback arena runs in Studio only; building a fresh place from Rojo reproduces gameplay collision geometry on Play, not the hand-authored Studio model or a production map. The accepted PC prototype does not demonstrate mobile/controller or multiplayer readiness.
+**Scope** - The default playground runs locally. Only the [trial](../README.md#multiplayer-trial) validates movement on the server. It expects the generated Studio chamber with 17 static solids and the spawn. Replace that count with explicit map readiness before changing arenas. Roles, matchmaking, captures, loadouts and mobile readiness remain open.
 
 ## Architecture direction
 
@@ -48,6 +51,12 @@ Use the platform's rig/animation infrastructure or original generated keyframes 
 See [local Git instructions](../README.md#local-checkpoint). Aftman pins Rojo. Consider formatting, static checks and test automation as needed.
 
 ## Test matrix
+
+### Studio pair observations, 2026-12-26
+
+- Baseline (zero shaping) reached 2 and 3 ms peak ping. Under 50 ms delay, 10 ms jitter and 0.5% configured loss each way, both clients peaked at 112 ms. Both runs passed observed movement, clips, cooldown, final position agreement (0.000 studs reported) and replacement of one character.
+- With 3 s warmup the two client-only snaps corrected in 132 and 135 ms under shaping. At 0.5 s after support, one earlier run missed the 1.5 s rollback check. A rerun timed from first input measured 597 and 1,417 ms. Investigate startup before enabling competitive play. The warmup belongs to the test only.
+- These scripted checks exercise the simulation inputs. They cannot establish camera comfort, device controls, sustained server load or fairness in a real chase.
 
 | System | Checks |
 | --- | --- |

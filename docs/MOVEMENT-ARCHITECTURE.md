@@ -1,6 +1,6 @@
 # Gravitas movement architecture
 
-**Status** — design for migration. The accepted [v0.2 playground](../README.md) still runs locally. For implementation order see [roadmap gates 0–3](ROADMAP.md). Keep tuning in [the movement table](MOVEMENT-AND-ABILITIES.md#existing-prototype-and-intended-match-baseline).
+**Status** - shared solver and [Studio multiplayer trial](../README.md#multiplayer-trial). The accepted playground still runs locally. See [roadmap gates 0-3](ROADMAP.md) and [tuning](MOVEMENT-AND-ABILITIES.md#existing-prototype-and-intended-match-baseline).
 
 ## What should feel different in Gravitas?
 
@@ -18,15 +18,15 @@ Use original mechanics, animations, maps and feedback. Treat the last column as 
 
 ## One simulation owns movement
 
-Extract the existing solver from `src/client/SnapMotion.luau` into `src/shared/Movement` via the existing ReplicatedStorage.Shared mapping. Preserve its public adapter until the playground and tests migrate. Keep entry scripts thin. Add modules when a second responsibility actually appears.
+The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to Motion. Both projects share the solver and use different input and state adapters.
 
-| Proposed Luau boundary | Contract |
+| Luau boundary | Contract |
 | --- | --- |
-| `resolveRules(preset, role) -> Rules` | Server selects an immutable preset and role override per spawn or round. Share the resolved version with prediction and HUD. Reject unknown combinations. |
-| `readIntent() -> Intent` | Move axes, tangent heading, snap press and candidate world point, jump press. Camera and device code stay local. Record input for replay. |
+| `Rules.resolve(preset, role)` | Frozen rules shared by solver and HUD. Trial server sets Hider on spawn. Seeker awaits role assignment. |
+| `Presentation:send` | Travel, Target (world point), Leap via scriptable InputBindings. Camera and device code stay local. |
 | `World.ray / World.sweep -> Hit?` | Query the same static arena solids and spawn. Return distance, point, outward normal and eligibility. Untagged solids still block. |
-| `step(state, intent, rules, world, dt) -> state, cues` | Sole writer of motion. Advance on simulation time. No render state, device calls, networking, yielding or presentation side effects inside the solver. |
-| `render(previous, current, cues, dt)` | Local camera, rig, animation, effects and HUD consume snapshots. Remote avatars use replicated motion without running local controls. |
+| `PlayerMovement.step` | At 60 Hz reconstruct Motion from root attributes, request, consume, advance and commit. The solver stays independent of devices, network and presentation. |
+| `Presentation:read` | Camera, effects and HUD consume predicted state. Trial rig tracks run in the simulation adapter for replication. Observers use replicated motion. |
 
 **State per life** — position, velocity, unit up, tangent facing, supported and snap-flight flags, body dimensions, cooldown, grace, pending jump, queued snap point and expiry, previous button states. Keep life identity and rules version with each snapshot. Reset queues and cue history on replacement. Derive cosmetic state separately.
 
@@ -44,7 +44,7 @@ For a later move, add an explicit ordered candidate with eligibility, priority, 
 
 ## Multiplayer decision and risks
 
-Trial [Roblox Server Authority](https://create.roblox.com/docs/projects/server-authority) in a **separate test copy**. The inspected place uses Automatic. Enabling Server changes replication, input, simulation and signal settings. Leave the accepted place intact.
+The [Roblox Server Authority](https://create.roblox.com/docs/projects/server-authority) trial uses a separate project because it changes replication, input, simulation and signal settings. Preserve that separation.
 
 - Run one shared fixed-step binding via `BindToSimulation`. Feed per-player InputActions, including computed aim. Persist changing simulation values on a predicted root using rollback-supported properties and attributes. Reconstruct step-local tables on replay. Ordinary Lua fields alone cannot preserve buffered actions across corrections.
 - Predict the local body, let the engine reconcile and replay, and interpolate observer visuals. Verify prediction status on the anchored root in Play, explicitly enabling prediction if needed. Remove the competing render-loop root write in the trial. Test that the rig follows without double movement or animation conflicts.

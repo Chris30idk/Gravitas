@@ -29,8 +29,8 @@ Try aiming slightly against your direction of travel to compensate.
 - src/client/SnapView.luau eases orientation changes from the current view.
 - src/client/Locomotion.luau drives the avatar's existing animations using
   surface-relative travel and falls back to joint poses if clips are missing.
-- src/client/SnapMotion.luau simulates motion and swept contacts. Start tuning
-  at the constants near the top. Carry is 0.78, cooldown is 0.52 s and
+- src/shared/Movement/Motion.luau simulates motion and swept contacts.
+  Tune Rules.luau alongside it. Carry is 0.78, cooldown is 0.52 s and
   the final 0.13 s accepts buffered input. Running speed is 20 studs/s
   and the flight speed limit is 106 studs/s.
 - src/client/SnapDisplay.luau handles the reticle, status, sounds and trails.
@@ -44,16 +44,38 @@ Use `rojo serve` from this directory to sync scripts to the open place. Save
 the place in Studio to keep the original arena. To test a separate local
 build, run `rojo build -o Gravitas.rbxlx` and open that file in Studio.
 
-This prototype anchors and moves the local character. It does not replicate
+The default playground anchors and moves the local character. It does not replicate
 or validate movement on the server. Use a single Studio player. Only the
 test arena and spawn are collision candidates. Target parts must have the
 GravitySurface tag. Keyboard and mouse on R15 are the tested controls.
 Touch and controller input are experimental.
 
+## Multiplayer trial
+
+Build from the project root with `rojo build tests/authority.project.json -o Gravitas-Trial.rbxlx`.
+Open that local file separately in Studio. Keep the default Rojo server disconnected
+from the trial. Start **Server & Clients** with two players for a manual chase.
+Both use Hider settings (5 s recharge, no R reset). The server moves each root,
+the owning client predicts, and observers see replicated motion. No tags or rounds yet.
+
+For an automated run, use the trial's **Edit** Command Bar.
+
+```lua
+print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "GravitasPair"))
+```
+
+Check both reports for PASS, final error at most 0.1 studs and a clean respawn.
+Only this test argument enables scripted input. It waits 3 s after support
+before predicting a snap to a temporary client-only wall. For an early-spawn
+stress test, change that delay in TwoClientCheck.client.luau to 0.5 s and rebuild.
+For individual checks, run
+`tests/SharedChecks.luau` in Play on either side or `tests/CorrectionCheck.luau`
+in the trial client at rest on the spawn pad with full charge.
+
 ## Local checkpoint
 
 `gravity-snap-v0.2` preserves the accepted Rojo source, checks and pre-migration docs.
-The hand-built Studio place needs its own backup. See the
+The separate local backup is `Gravitas-v0.2-backup.rbxl` (outside Git). See the
 [movement specification](docs/MOVEMENT-ARCHITECTURE.md) for planned changes.
 
 This workspace denied creation of `.git`. From the project root, use the
