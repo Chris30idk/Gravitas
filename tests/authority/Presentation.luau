@@ -1,6 +1,7 @@
 -- Client-only bridge. Render poses and feedback from the predicted snapshot.
 local Run = game:GetService("RunService")
 local Rules = require(game.ReplicatedStorage.Shared.Movement.Rules)
+local RunProbe = require(script.Parent.RunProbe)
 local Bridge = {}
 Bridge.__index = Bridge
 
@@ -8,7 +9,7 @@ function Bridge.new(player, root)
 	Run:SetPredictionMode(root, Enum.PredictionMode.On)
 	local context = player:WaitForChild("GravitasInput")
 	return setmetatable({
-		root = root, travel = context.Travel.Feed, target = context.Target.Feed, leap = context.Leap.Feed,
+		root = root, player = player, travel = context.Travel.Feed, target = context.Target.Feed, leap = context.Leap.Feed,
 		launchId = 0, landingId = 0, snapUntil = 0, jumpUntil = 0, point = Vector3.zero,
 	}, Bridge)
 end
@@ -30,6 +31,7 @@ function Bridge:send(wish, paused)
 	self.travel:Fire(wish)
 	self.target:Fire(if not paused and now < self.snapUntil then self.point else Vector3.zero)
 	self.leap:Fire(not paused and now < self.jumpUntil)
+	if self.probe then self.probe:update(now, not paused and wish.Magnitude >= 0.65) end
 end
 
 function Bridge:read(body)
@@ -37,6 +39,10 @@ function Bridge:read(body)
 	local role = root:GetAttribute("TrialRole")
 	local preset = root:GetAttribute("TrialPreset")
 	if not role or not preset or not root:GetAttribute("GravityUp") then return false, false end
+	if preset == "Practice" and not self.probe then
+		local gui = self.player.PlayerGui:FindFirstChild("GravitySnap")
+		if gui then self.probe = RunProbe.new(root, gui) end
+	end
 	body.rules = Rules.resolve(preset, role)
 	body.pos, body.vel, body.up = root.Position, root:GetAttribute("Velocity"), root:GetAttribute("GravityUp")
 	body.grounded, body.flight = root:GetAttribute("Supported"), root:GetAttribute("InFlight")
@@ -55,6 +61,7 @@ function Bridge:read(body)
 end
 
 function Bridge:destroy()
+	if self.probe then self.probe:destroy(); self.probe = nil end
 	if self.travel.Parent then self:send(Vector3.zero, true) end
 end
 

@@ -72,7 +72,7 @@ local function inspectOnset(probe)
 	if not probe.animator or not probe.id then return end
 	local count, live = 0, nil
 	for _, track in probe.animator:GetPlayingAnimationTracks() do
-		if track.IsPlaying and track.Length > 0 and animationId(track.Animation) == probe.id then
+		if track.IsPlaying and track.WeightTarget > 0.01 and track.Length > 0 and animationId(track.Animation) == probe.id then
 			count += 1
 			live = track
 		end
@@ -106,7 +106,7 @@ local function sample(t)
 	end
 	if t > 5 and t < 6.9 and launches == 1 and remote:GetAttribute("Recharge") > 0 then saw.cooldown = true end
 	for _, track in animator:GetPlayingAnimationTracks() do
-		if track.IsPlaying and track.Length > 0 then
+		if track.IsPlaying and track.WeightTarget > 0.01 and track.Length > 0 then
 			local id = animationId(track.Animation)
 			if id and id == runId then saw.runClip = true end
 			if id and id == jumpId then saw.jumpClip = true end

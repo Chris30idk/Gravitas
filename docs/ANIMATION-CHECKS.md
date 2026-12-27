@@ -1,10 +1,43 @@
 # Multiplayer run-onset animation — candidate from 2d3007c
 
-**Status:** code and offline checks complete; Studio acceptance pending. Keep
+**Status:** the hitch persisted in manual testing through `fad8c30`.
+The stride-resume candidate needs Studio verification. Keep
 `main` at 2d3007c until accepted. `chase-foundation` is preserved and deferred.
 Use the existing `tests/authority.project.json` multiplayer place.
 
 ## Run restart follow-up on movement-sprint
+
+The tester confirmed shorter recharge but still saw the hitch with the
+faster blend. The adapter still called Stop at rest and Play on restart.
+This candidate instead pauses the run loop at its current phase and fades
+to 0.0001 weight while idle. It restores weight and speed on re-entry.
+The current track is looked up again on both peers. An absent or stopped
+track still starts normally. The pair probes ignore the resting loop.
+The first start after spawn still requires playback and can differ from
+subsequent starts. Check for a frozen idle pose, foot slip and jumps from rest.
+
+### Temporary Practice readout
+
+On open flat ground away from spawn, hold W for a second, release for a
+second, then hold W again. Capture **RUN CHECK** on a start that hitches.
+It samples the first 750 ms of each grounded run request, stays visible for
+12 seconds and only runs in manual Practice. The report stays on the client.
+
+- Clip delay measures time until a loaded run track with positive target
+  weight is observed. Max frame is the longest gap between samples.
+- Gait exits count observed transitions out of run. Missing counts run
+  frames without a loaded, active run clip. Peak tracks excludes Core,
+  Idle and fading-out targets. More than one warrants checking overlap.
+- Swaps and rewinds flag track replacements and possible phase jumps.
+  A natural loop or resimulation can also trigger them. Prediction counts
+  local-root events versus all Misprediction events in the window. An
+  unavailable signal shows n/a. Coincidence alone does not establish cause.
+
+Offline tests preserve phase across five complete restarts, recover from
+a lost resting track and exercise idle to walk or jump. Remove the temporary
+readout once the issue is isolated. No change to physics or cooldowns.
+
+### Earlier candidates
 
 At `3729365` the tester reached 28 studs/s but reported a whole-body hitch
 on most restarts while travel felt continuous. This also happened after

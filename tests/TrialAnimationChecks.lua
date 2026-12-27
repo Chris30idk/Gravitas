@@ -31,8 +31,12 @@ local clips = {FindFirstChild=function(_,name)
 end}
 local tracks, loads = {}, 0
 local function newTrack()
-	local track = {plays=0, stops=0, IsPlaying=false, Looped=false, Priority="Core"}
-	function track:Play(fade,_,rate) self.plays=self.plays+1; self.IsPlaying=true; self.rate=rate; self.fade=fade end
+	local track = {plays=0, stops=0, IsPlaying=false, Looped=false, Priority="Core", WeightTarget=1}
+	function track:Play(fade,weight,rate)
+		self.plays=self.plays+1; self.IsPlaying=true; self.rate=rate; self.fade=fade
+		self.WeightTarget=weight; self.TimePosition=0
+	end
+	function track:AdjustWeight(weight,fade) self.WeightTarget=weight; self.fade=fade end
 	function track:Stop() self.stops=self.stops+1; self.IsPlaying=false end
 	function track:AdjustSpeed(rate) self.rate=rate end
 	return track
@@ -68,19 +72,29 @@ run=tracks.r
 -- Resume while braking, then start again after a complete stop.
 for i=1,5 do
 	step(3,0); assert(run.rate==0.4)
-	step(5,1); assert(run.rate==0.85 and run.plays==i and run.stops==i-1)
-	step(0,0); assert(root.state=="" and run.stops==i)
-	step(2.58,1); assert(run.plays==i+1 and run.fade==0.06 and run.rate==0.85)
+	step(5,1); assert(run.rate==0.85 and run.plays==1 and run.stops==0)
+	run.TimePosition=i/10
+	step(0,0); step(0,0)
+	assert(root.state=="" and run.IsPlaying and run.rate==0 and run.WeightTarget<0.001, "Lost the stride at idle")
+	step(2.58,1)
+	assert(run.plays==1 and run.fade==0.06 and run.rate==0.85 and run.WeightTarget==1 and run.TimePosition==i/10)
 end
+-- Rollback or unloading during idle can remove the paused track.
+step(0,0); tracks.r=nil; step(0,0); assert(not tracks.r)
+step(2.58,1); assert(tracks.r ~= run and tracks.r.plays==1 and tracks.r.WeightTarget==1)
+run=tracks.r
 step(0,0)
 step(4,.3); assert(root.state=="walk" and tracks.w.plays==1 and tracks.w.rate==0.5 and tracks.w.fade==0.12)
+assert(run.stops==1)
 step(11,1); assert(root.state=="run" and tracks.w.stops==1)
 step(20,1,false,12); assert(root.state=="jump" and tracks.j.IsPlaying)
 step(20,1,false,-3); assert(root.state=="fall" and tracks.j.stops==1)
 step(15,1); assert(root.state=="run" and tracks.f.stops==1)
 step(0,0)
 -- Shared walk/run animation asset must not be stopped/restarted at gait change.
-ids.walk="r"; step(4,.3); local count=tracks.r.plays; local stops=tracks.r.stops
+ids.walk="r"; step(4,.3); assert(tracks.r.WeightTarget==1 and tracks.r.rate==0.5)
+local count=tracks.r.plays; local stops=tracks.r.stops
 step(14,1); assert(root.state=="run" and tracks.r.plays==count and tracks.r.stops==stops)
-step(0,0); assert(tracks.r.stops==stops+1)
+step(0,0); assert(tracks.r.stops==stops)
+step(0,0,false,12); assert(tracks.r.stops==stops+1 and tracks.j.IsPlaying)
 print("PASS trial animation: onset, analog gait, hysteresis, speed, transitions, live handle replacement, shared asset")
