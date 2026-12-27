@@ -35,8 +35,9 @@ end
 function Bridge:read(body)
 	local root = self.root
 	local role = root:GetAttribute("TrialRole")
-	if not role or not root:GetAttribute("GravityUp") then return false, false end
-	body.rules = Rules.resolve("Competitive", role)
+	local preset = root:GetAttribute("TrialPreset")
+	if not role or not preset or not root:GetAttribute("GravityUp") then return false, false end
+	body.rules = Rules.resolve(preset, role)
 	body.pos, body.vel, body.up = root.Position, root:GetAttribute("Velocity"), root:GetAttribute("GravityUp")
 	body.grounded, body.flight = root:GetAttribute("Supported"), root:GetAttribute("InFlight")
 	body.cooldown = root:GetAttribute("Recharge")

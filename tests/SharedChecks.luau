@@ -7,9 +7,19 @@ local north = Vector3.new(0, 20, -70)
 local lab = Rules.resolve("Playground")
 assert(table.isfrozen(lab) and lab.Cooldown == 0.52 and lab.AllowReset)
 assert(not pcall(Rules.resolve, "Competitive", "Unknown"))
-for _, role in {"Hider", "Seeker"} do
-	local rules = Rules.resolve("Competitive", role)
-	assert(not rules.AllowReset and rules.Cooldown == (if role == "Hider" then 5 else 4))
+assert(not pcall(Rules.resolve, "Practice", "Seeker"))
+local practice = Rules.resolve("Practice", "Hider")
+assert(table.isfrozen(practice))
+for key, value in Rules.resolve("Competitive", "Hider") do
+	if key ~= "Cooldown" then assert(practice[key] == value, key) end
+end
+for _, case in {
+	{"Competitive", "Hider", 5},
+	{"Competitive", "Seeker", 4},
+	{"Practice", "Hider", 0.52},
+} do
+	local rules = Rules.resolve(case[1], case[2])
+	assert(not rules.AllowReset and rules.Cooldown == case[3])
 	local body = Motion.new(params, 2.887, home, rules)
 	assert(not World.validate(body, Vector3.new(0/0, 0, 0)))
 	assert(not World.validate(body, Vector3.new(0, math.huge, 0)))

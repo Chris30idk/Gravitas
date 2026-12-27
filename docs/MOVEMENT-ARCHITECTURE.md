@@ -30,7 +30,7 @@ The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to
 
 **State per life** — position, velocity, unit up, tangent facing, supported and snap-flight flags, body dimensions, cooldown, grace, pending jump, queued snap point and expiry, previous button states. Keep life identity and rules version with each snapshot. Reset queues and cue history on replacement. Derive cosmetic state separately. The trial stores only its selected gait (`MotionClip`) on the root, not track handles. Resolve the live track on every simulation step; see [animation checks](ANIMATION-CHECKS.md).
 
-**Presets** — Playground reproduces v0.2 and permits practice reset. Competitive starts from the same solver with only the proposed hider/seeker overrides and no manual reset. One cooldown per snap, no charge inventory. Keep timing, assist, acceleration and collision tolerances named. No duplicate client tuning or live balance service yet.
+**Presets** — Playground reproduces v0.2 and permits reset. Competitive uses the proposed Hider/Seeker overrides and disables reset. Manual Studio Practice takes Hider movement with the playground's 0.52 s recharge. The trial server selects Competitive for GravitasPair and GravitasPairEarly to preserve their 5 s rejection window. Each spawn carries TrialPreset alongside TrialRole so prediction and HUD resolve the same rules. One cooldown per snap, no charge inventory.
 
 ## Resolve one simulation tick
 

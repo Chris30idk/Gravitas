@@ -2,6 +2,9 @@
 -- Never retain AnimationTrack handles or non-rollback state across steps.
 local TrialAnimation = {}
 local fade = 0.12
+local runThreshold = 13
+local runStartFade = 0.06
+local minDrivenRunRate = 0.85
 
 -- Full-speed ground input should start the run clip on the first moving tick,
 -- not play a walk for the few acceleration ticks below 12 studs/s. Preserve
@@ -12,7 +15,7 @@ function TrialAnimation.select(previous, grounded, vertical, speed, requestedSpe
 		return "fall"
 	end
 	if speed <= 0.8 then return "" end
-	if requestedSpeed >= 13 or speed >= 13 then return "run" end
+	if requestedSpeed >= runThreshold or speed >= runThreshold then return "run" end
 	if previous == "run" and (speed >= 10 or requestedSpeed <= 0.05) then return "run" end
 	return "walk"
 end
@@ -31,7 +34,8 @@ function TrialAnimation.step(root, humanoid, body, wish)
 	local vertical = body.vel:Dot(body.up)
 	local speed = (body.vel - body.up * vertical).Magnitude
 	local previous = root:GetAttribute("MotionClip") or ""
-	local state = TrialAnimation.select(previous, body.grounded, vertical, speed, wish.Magnitude * body.rules.Speed)
+	local requestedSpeed = wish.Magnitude * body.rules.Speed
+	local state = TrialAnimation.select(previous, body.grounded, vertical, speed, requestedSpeed)
 	local clip = clipFor(clips, state)
 	if previous ~= state then
 		local old = clipFor(clips, previous)
@@ -54,12 +58,18 @@ function TrialAnimation.step(root, humanoid, body, wish)
 		local maxRate = 1.7
 		if state == "run" and body.rules.SprintBonus > 0 then maxRate = 1.75 end
 		rate = math.clamp(speed / nominal, 0.4, maxRate)
+		-- Avoid a slow-motion first stride while the body accelerates. Keep
+		-- actual braking cadence on release and leave analog walks alone.
+		if state == "run" and requestedSpeed >= runThreshold then
+			rate = math.max(rate, minDrivenRunRate)
+		end
 		-- Keep default idle at its lower priority; our ground gait owns motion.
 		if track.Priority ~= Enum.AnimationPriority.Movement then track.Priority = Enum.AnimationPriority.Movement end
 		if not track.Looped then track.Looped = true end
 	end
 	if not track.IsPlaying then
-		track:Play(fade, 1, rate)
+		local startingRun = previous == "" and state == "run"
+		track:Play(startingRun and runStartFade or fade, 1, rate)
 	elseif body.grounded then
 		track:AdjustSpeed(rate)
 	end

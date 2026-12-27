@@ -22,9 +22,12 @@ end
 
 local hider = competitive(20, 106, 5)
 local seeker = competitive(22, 112, 4)
+-- Manual Studio trial only. Keep competitive movement and reset restrictions.
+local practice = competitive(hider.Speed, hider.MaxSpeed, playground.Cooldown)
 
 local function resolve(preset: string, role: string?): Rules
 	if preset == "Playground" and role == nil then return playground end
+	if preset == "Practice" and role == "Hider" then return practice end
 	if preset == "Competitive" then
 		if role == "Hider" then return hider end
 		if role == "Seeker" then return seeker end

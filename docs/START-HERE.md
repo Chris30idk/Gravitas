@@ -20,11 +20,11 @@ Last organized: 2026-12-26. This document reflects the current design discussion
 - **Implemented and accepted in playtesting:** single-player Gravity Snap, momentum retention, wall/ceiling traversal, assisted targeting, camera easing, animations, optional mouse lock and feedback.
 - **Source checkpoint** — `gravity-snap-v0.2` at `b963e78`. [Git and restore instructions](../README.md#local-checkpoint). Studio geometry is separate. A fresh build generates a simplified chamber on Studio Play.
 - **Default playground** - local movement, 0.52 s cooldown, R reset. Local backup `Gravitas-v0.2-backup.rbxl` is separate from Git.
-- **[Studio multiplayer trial](../README.md#multiplayer-trial)** - server simulation, prediction, replicated avatars, 5 s cooldown for both players. Seeker (4 s) exists in Rules only. No player collision, capture, role assignment, rounds or loadouts.
+- **[Studio multiplayer trial](../README.md#multiplayer-trial)** - server simulation, prediction, replicated avatars, 0.52 s manual practice cooldown. Automated pair tests use 5 s. Seeker (4 s) exists in Rules only. No player collision, capture, role assignment, rounds or loadouts.
 
 ## Next session — first achievable milestone
 
-1. `main` remains at `2d3007c`. Test the [automatic sprint candidate](../README.md#automatic-sprint-candidate) based on `fbbaa72` in the existing multiplayer trial. Confirm Rojo shows GravitasTrial. See [animation checks](ANIMATION-CHECKS.md).
+1. Keep `main` at `2d3007c`. In GravitasTrial, retest the [automatic sprint candidate](../README.md#automatic-sprint-candidate) on `movement-sprint` after the run-start adjustment. At `3729365` manual testing reached 28 studs/s but the hitch persisted. See [animation checks](ANIMATION-CHECKS.md).
 2. Run `GravitasPair` and `GravitasPairEarly`, verify animation onset and rollback in Studio, and play manual two-person traversal. Keep the default playground intact.
 3. Build slide/slide-jump, vault, wall kick and landing roll incrementally in the multiplayer movement system (roadmap gate 2). Tagging and rounds are deferred; preserve `chase-foundation` without merging it.
 

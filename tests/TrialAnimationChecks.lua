@@ -32,7 +32,7 @@ end}
 local tracks, loads = {}, 0
 local function newTrack()
 	local track = {plays=0, stops=0, IsPlaying=false, Looped=false, Priority="Core"}
-	function track:Play(_,_,rate) self.plays=self.plays+1; self.IsPlaying=true; self.rate=rate end
+	function track:Play(fade,_,rate) self.plays=self.plays+1; self.IsPlaying=true; self.rate=rate; self.fade=fade end
 	function track:Stop() self.stops=self.stops+1; self.IsPlaying=false end
 	function track:AdjustSpeed(rate) self.rate=rate end
 	return track
@@ -47,8 +47,12 @@ local function step(speed,wish,grounded,vertical)
 end
 step(2.58,1)
 local run=tracks.r
-assert(root.state=="run" and loads==1 and not tracks.w and run.plays==1 and run.rate==0.4 and run.Looped and run.Priority=="Movement")
-for _,speed in ipairs({5,8,12,14,20,20}) do step(speed,1) end
+assert(root.state=="run" and loads==1 and not tracks.w and run.plays==1 and run.Looped and run.Priority=="Movement")
+assert(run.fade==0.06 and run.rate==0.85, "Run starts too slowly")
+for _,speed in ipairs({5,8,12,14,20,20}) do
+	step(speed,1)
+	assert(run.rate==math.max(0.85,speed/16))
+end
 assert(run.plays==1 and run.stops==0 and run.rate==1.25 and loads==1)
 for _, speed in ipairs({21, 24, 27, 28, 55}) do
 	step(speed,1)
@@ -61,8 +65,15 @@ step(20,1)
 assert(tracks.r.plays==0 and tracks.r.rate==1.25 and run.plays==1)
 tracks.r=nil; step(20,1); assert(loads==2 and tracks.r.plays==1)
 run=tracks.r
-step(0,0); assert(root.state=="" and run.stops==1)
-step(4,.3); assert(root.state=="walk" and tracks.w.plays==1)
+-- Resume while braking, then start again after a complete stop.
+for i=1,5 do
+	step(3,0); assert(run.rate==0.4)
+	step(5,1); assert(run.rate==0.85 and run.plays==i and run.stops==i-1)
+	step(0,0); assert(root.state=="" and run.stops==i)
+	step(2.58,1); assert(run.plays==i+1 and run.fade==0.06 and run.rate==0.85)
+end
+step(0,0)
+step(4,.3); assert(root.state=="walk" and tracks.w.plays==1 and tracks.w.rate==0.5 and tracks.w.fade==0.12)
 step(11,1); assert(root.state=="run" and tracks.w.stops==1)
 step(20,1,false,12); assert(root.state=="jump" and tracks.j.IsPlaying)
 step(20,1,false,-3); assert(root.state=="fall" and tracks.j.stops==1)

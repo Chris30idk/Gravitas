@@ -2,8 +2,26 @@
 
 **Status:** code and offline checks complete; Studio acceptance pending. Keep
 `main` at 2d3007c until accepted. `chase-foundation` is preserved and deferred.
-Build the existing `tests/authority.project.json` (Gravitas-Trial.rbxlx), not a
-new gameplay place. No solver, rules, collision, camera, input, or parkour changes.
+Use the existing `tests/authority.project.json` multiplayer place.
+
+## Run restart follow-up on movement-sprint
+
+At `3729365` the tester reached 28 studs/s but reported a whole-body hitch
+on most restarts while travel felt continuous. This also happened after
+spawn. There is no paired track or correction trace for that report.
+
+At 60 Hz, full input from rest yields about 2.58 studs/s on tick one.
+The old run rate started at 0.4× and the idle blend took 120 ms. The new
+candidate uses a 60 ms idle-to-run fade and a 0.85× minimum while requesting
+run speed. Release, walking, airborne transitions and the 1.75× cap are
+unchanged. Check for foot slip when pushing obliquely into obstacles.
+The solver, live track lookup and controller ownership are unchanged.
+
+Offline fake-track checks include five cycles each of braking then resuming
+and stopping then restarting. The previous adapter failed the new initial
+rate and fade assertion. Visual improvement, rollback and stock Animate
+interference still need Studio verification. Repeat both restart patterns
+locally and on the observer, comparing the speed readout and avatar motion.
 
 ## Investigation and focused changes
 
