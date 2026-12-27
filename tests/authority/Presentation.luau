@@ -67,6 +67,7 @@ function Bridge:read(body)
 	body.standHeight = root:GetAttribute("BodyHeight")
 	Slide.restoreHeight(body, root:GetAttribute("Low"))
 	body.slideTime = root:GetAttribute("SlideTime")
+	body.slideLock = root:GetAttribute("SlideLock") or 0
 	local launch = root:GetAttribute("LaunchId")
 	local landing = root:GetAttribute("LandingId")
 	local fresh = launch > self.launchId

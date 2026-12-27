@@ -10,11 +10,13 @@ local World = require(game.ReplicatedStorage.Shared.Movement.World)
 local Display = require(script:WaitForChild("SnapDisplay"))
 local Locomotion = require(script:WaitForChild("Locomotion"))
 local SnapView = require(script:WaitForChild("SnapView"))
-local Trial
+local Trial, MoveFeel, MoveInk
 if Run:IsStudio() and workspace:GetAttribute("GravitasTrial") then
 	local simulation = game.ReplicatedStorage:WaitForChild("Simulation")
 	require(simulation).Start()
 	Trial = require(simulation.Presentation)
+	MoveFeel = require(script:WaitForChild("MoveFeel"))
+	MoveInk = require(script:WaitForChild("MoveInk"))
 end
 local arena = workspace:WaitForChild("GravitySnapTestArena", 10)
 if not arena then
@@ -51,7 +53,9 @@ local function run(character, root, humanoid)
 	local params = World.params(arena, spawnPad)
 	local body = Motion.new(params, height, origin())
 	local trial = Trial and Trial.new(player, root)
-	local hud = Display.new(player:WaitForChild("PlayerGui"), touch, character)
+	local hud = Display.new(player:WaitForChild("PlayerGui"), touch, character, trial ~= nil)
+	local feel = trial and MoveFeel.new()
+	local ink = trial and MoveInk.new(character, hud.gui)
 	local yaw = CFrame.identity
 	local facing = yaw.LookVector
 	local pitch, zoom = math.rad(5), 11
@@ -289,13 +293,18 @@ local function run(character, root, humanoid)
 		if trial then trial:send(wish, paused, sprint) else body:advance(dt, wish) end
 		if locomotion then locomotion:update(body, tangent(body.pos - before, body.up).Magnitude, dt) end
 		if not trial and (body.pos - spawnPad.Position).Magnitude > 165 then reset() end
+		local travel = tangent(body.vel, body.up)
+		if feel then
+			local reduced = GuiService.ReducedMotionEnabled
+			local event = feel:step(body, travel, yaw.RightVector, launched, dt, paused, reduced, locked)
+			ink:update(body, feel, event, yaw.LookVector, dt, paused, reduced)
+		end
 		if body.impact > 18 then
 			kick = math.min(1, body.impact / 90)
 			hud.land.Volume = 0.15 + 0.3 * kick
 			hud.land:Play()
 		end
 		body.impact = 0
-		local travel = tangent(body.vel, body.up)
 		if wish.Magnitude > 0.05 then facing = wish.Unit
 		elseif travel.Magnitude > 4 then facing = travel.Unit end
 		local target = CFrame.lookAlong(ZERO, facing, body.up)
@@ -309,7 +318,7 @@ local function run(character, root, humanoid)
 			-- The stance changes immediately for collision. Ease only the view.
 			local drop = body.standHeight - body.height
 			cameraDrop += (drop - cameraDrop) * (1 - math.exp(-18 * dt))
-			offset += body.up * (drop - cameraDrop)
+			offset += body.up * (drop - cameraDrop - feel.dip)
 		end
 		local sideHit = workspace:Spherecast(body.pos, 0.4, offset, params)
 		local focus = body.pos + (if sideHit then offset.Unit * math.max(0, sideHit.Distance - 0.1) else offset)
@@ -317,15 +326,14 @@ local function run(character, root, humanoid)
 		local obstruction = workspace:Spherecast(focus, 0.38, back * zoom, params)
 		local dist = if obstruction then math.max(0.05, obstruction.Distance - 0.14) else zoom
 		boom = math.min(dist, boom + (dist - boom) * (1 - math.exp(-9 * dt)))
+		-- Roll about the optical axis after obstruction checks. Steering stays in yaw.
+		if feel then view *= CFrame.Angles(0, 0, math.rad(feel.bank)) end
 		cam.CFrame = view + focus + back * boom
 		cam.Focus = CFrame.new(focus)
 		local widen = math.clamp((body.vel.Magnitude - 25) / 16, 0, 4) + pulse * 1.5
-		if trial and body.dashLock > 0 and travel.Magnitude > 30 then
-			local elapsed = body.rules.DashCooldown - body.dashLock
-			widen += 3 * math.clamp(1 - elapsed / 0.2, 0, 1)
-		end
+		if feel then widen = pulse * 1.5 end
 		fov += (previous.fov + widen - fov) * (1 - math.exp(-10 * dt))
-		cam.FieldOfView = fov
+		cam.FieldOfView = math.clamp(fov + (feel and feel.lens + feel.accent * 2 or 0), 1, 120)
 		pulse *= math.exp(-8 * dt)
 		kick *= math.exp(-13 * dt)
 		local point = if cursorAim then Input:GetMouseLocation() else cam.ViewportSize * 0.5
@@ -347,6 +355,7 @@ local function run(character, root, humanoid)
 		Actions:UnbindAction("GravitasMouseLock")
 		for _, connection in scope do connection:Disconnect() end
 		if locomotion then locomotion:destroy() end
+		if ink then ink:destroy() end
 		hud:destroy()
 		Input.MouseBehavior, Input.MouseIconEnabled = previous.behavior, previous.cursor
 		workspace.CurrentCamera.CameraType = previous.mode

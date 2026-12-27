@@ -66,6 +66,20 @@ and drag to orbit in free aim. **Ctrl** toggles center aim, **Shift** sprints wh
 and **C** slides. Either side of the keyboard works for Ctrl and Shift.
 Controller and touch keep progressive sprint near full stick deflection.
 
+### Movement feedback (trial candidate)
+
+Try a sideways Q, then C and Space. Look for a red push, twin lime skid
+marks and a slide-jump stamp. For a separate test, wait for **C Slide** to
+return, Snap to a distant wall and tap C just before contact while steering.
+**REDIRECT** marks a Snap landing into a slide. **IMPACT** marks a hard
+Snap landing without a slide. The counter beside C shows slide recovery.
+
+The extra camera bank only applies in locked aim. Roblox's reduced motion
+setting disables the added bank, FOV changes, slide dip, flashes, moving
+stamps and ink streaks. The basic gravity rotation and static cues remain.
+Effects are local to your view. The slide still uses the temporary seated
+animation. See [testing notes](docs/MOVEMENT-ARCHITECTURE.md#local-movement-feedback).
+
 ### Ground dash (trial candidate)
 
 Tap **Q** while standing on a floor, wall or ceiling. WASD or the movement

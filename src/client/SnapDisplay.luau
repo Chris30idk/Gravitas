@@ -12,7 +12,7 @@ local function make(class, parent, props)
 	return obj
 end
 
-function Display.new(playerGui, touch, character)
+function Display.new(playerGui, touch, character, trial)
 	local self = setmetatable({}, Display)
 	local gui = make("ScreenGui", playerGui, {
 		Name = "GravitySnap", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 2,
@@ -35,7 +35,13 @@ function Display.new(playerGui, touch, character)
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22),
 		Size = UDim2.fromOffset(if touch then 170 else 330, 48), BorderSizePixel = 0, ClipsDescendants = true,
 	})
-	make("UICorner", bar, {CornerRadius = UDim.new(0, 8)})
+	if trial then
+		bar.BackgroundColor3 = Color3.fromRGB(14, 15, 27)
+		bar.BackgroundTransparency = 0.04
+		make("UIStroke", bar, {Thickness = 2, Color = Color3.fromRGB(255, 249, 222)})
+	else
+		make("UICorner", bar, {CornerRadius = UDim.new(0, 8)})
+	end
 	local function label(parent, h, y, size)
 		return make("TextLabel", parent, {
 			BackgroundTransparency = 1, TextColor3 = white, Font = Enum.Font.GothamBold,
@@ -43,6 +49,7 @@ function Display.new(playerGui, touch, character)
 		})
 	end
 	self.readout = label(bar, 22, 3, 13)
+	if trial then self.readout.Font = Enum.Font.GothamBlack end
 	self.help = label(bar, 16, 23, 11)
 	self.help.TextColor3 = Color3.fromRGB(198, 211, 227)
 	self.touch = touch
@@ -101,17 +108,21 @@ end
 
 function Display:update(motion, hit, pulse, paused, point, cursorAim)
 	local dashTenths = math.ceil(motion.dashLock * 10)
-	if self.cursorAim ~= cursorAim or self.dashTenths ~= dashTenths then
-		self.cursorAim, self.dashTenths = cursorAim, dashTenths
+	local slideTenths = math.ceil(motion.slideLock * 10)
+	if self.cursorAim ~= cursorAim or self.dashTenths ~= dashTenths or self.slideTenths ~= slideTenths then
+		self.cursorAim, self.dashTenths, self.slideTenths = cursorAim, dashTenths, slideTenths
+		local dash = dashTenths > 0 and string.format("%.1fs", dashTenths / 10) or "Dash"
+		local slide = slideTenths > 0 and string.format("%.1fs", slideTenths / 10) or "Slide"
 		if self.touch then
-			self.help.Text = dashTenths > 0 and string.format("Dash  %.1fs", dashTenths / 10) or "Drag to aim"
+			local a = dashTenths > 0 and "Dash " .. dash or ""
+			local b = slideTenths > 0 and "Slide " .. slide or ""
+			self.help.Text = (a == "" and b == "") and "Drag to aim" or a .. "   " .. b
 		elseif motion.rules.AllowReset then
 			self.help.Text = if cursorAim then "Q  Snap    RMB  Orbit    Shift / V  Lock    R  Reset"
 				else "Q  Snap    Space  Jump    Shift / V  Unlock    R  Reset"
 		else
 			local mode = if cursorAim then "Lock" else "Unlock"
-			local status = dashTenths > 0 and string.format("%.1fs", dashTenths / 10) or "Dash"
-			self.help.Text = "RMB Snap   Q " .. status .. "   Ctrl " .. mode .. "   Shift Sprint   C Slide"
+			self.help.Text = "RMB Snap   Q " .. dash .. "   Ctrl " .. mode .. "   Shift Sprint   C " .. slide
 		end
 	end
 	self.ring.Position = UDim2.fromOffset(point.X, point.Y)
