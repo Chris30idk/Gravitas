@@ -102,10 +102,12 @@ end
 function Display:update(motion, hit, pulse, paused, point, cursorAim)
 	if self.cursorAim ~= cursorAim and not self.touch then
 		self.cursorAim = cursorAim
-		self.help.Text = if cursorAim then "Q  Snap    RMB  Orbit    Shift / V  Lock    R  Reset"
-			else "Q  Snap    Space  Jump    Shift / V  Unlock    R  Reset"
-		if not motion.rules.AllowReset then
-			self.help.Text = self.help.Text:gsub("    R  Reset", "    C  Slide")
+		if motion.rules.AllowReset then
+			self.help.Text = if cursorAim then "Q  Snap    RMB  Orbit    Shift / V  Lock    R  Reset"
+				else "Q  Snap    Space  Jump    Shift / V  Unlock    R  Reset"
+		else
+			local mode = if cursorAim then "Lock" else "Unlock"
+			self.help.Text = "Q  Snap    Ctrl  " .. mode .. "    Shift  Sprint    C  Slide"
 		end
 	end
 	self.ring.Position = UDim2.fromOffset(point.X, point.Y)

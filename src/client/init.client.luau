@@ -73,8 +73,11 @@ local function run(character, root, humanoid)
 		end
 		local k = Enum.KeyCode
 		local move = Vector3.new(key(k.D) - key(k.A), 0, key(k.S) - key(k.W))
-		if move.Magnitude > 0 then return move.Unit end
-		return Vector3.new(walkStick.X, 0, -walkStick.Y)
+		if move.Magnitude > 0 then
+			return move.Unit, Input:IsKeyDown(k.LeftShift) or Input:IsKeyDown(k.RightShift)
+		end
+		-- Analog movement keeps its existing progressive sprint at full tilt.
+		return Vector3.new(walkStick.X, 0, -walkStick.Y), walkStick.Magnitude > 0
 	end
 	local pulse, kick, fov = 0, 0, previous.fov
 	local current, alive = nil, true
@@ -121,8 +124,19 @@ local function run(character, root, humanoid)
 		end
 		return Enum.ContextActionResult.Sink
 	end
-	Actions:BindActionAtPriority("GravitasMouseLock", toggleLock, false,
-		Enum.ContextActionPriority.High.Value + 1, Enum.KeyCode.V, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift)
+	local priority = Enum.ContextActionPriority.High.Value + 1
+	if trial then
+		Actions:BindActionAtPriority("GravitasMouseLock", toggleLock, false, priority,
+			Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl)
+		-- Reserve Shift from the default mouse lock. Sample held keys in movement().
+		Actions:BindActionAtPriority("GravitasSprint", function()
+			if blocked() then return Enum.ContextActionResult.Pass end
+			return Enum.ContextActionResult.Sink
+		end, false, priority, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift)
+	else
+		Actions:BindActionAtPriority("GravitasMouseLock", toggleLock, false, priority,
+			Enum.KeyCode.V, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift)
+	end
 	local function reset()
 		hud:clear()
 		body:reset(origin())
@@ -144,7 +158,7 @@ local function run(character, root, humanoid)
 	end
 	Actions:BindAction("Snap", action, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonR2)
 	if trial then
-		Actions:BindAction("GravitasSlide", action, true, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
+		Actions:BindAction("GravitasSlide", action, true, Enum.KeyCode.C, Enum.KeyCode.ButtonB)
 		Actions:SetTitle("GravitasSlide", "Slide")
 		Actions:SetPosition("GravitasSlide", UDim2.new(1, -165, 1, -95))
 	else
@@ -255,10 +269,11 @@ local function run(character, root, humanoid)
 				pulse = 1
 			end
 		end
-		local move = if paused then ZERO else movement()
+		local move, sprint = ZERO, false
+		if not paused then move, sprint = movement() end
 		local wish = yaw.RightVector * move.X - yaw.LookVector * move.Z
 		if wish.Magnitude > 1 then wish = wish.Unit end
-		if trial then trial:send(wish, paused) else body:advance(dt, wish) end
+		if trial then trial:send(wish, paused, sprint) else body:advance(dt, wish) end
 		if locomotion then locomotion:update(body, tangent(body.pos - before, body.up).Magnitude, dt) end
 		if not trial and (body.pos - spawnPad.Position).Magnitude > 165 then reset() end
 		if body.impact > 18 then
@@ -306,7 +321,10 @@ local function run(character, root, humanoid)
 		alive = false
 		Run:UnbindFromRenderStep("Gravitas.Camera")
 		Actions:UnbindAction("Snap")
-		if trial then Actions:UnbindAction("GravitasSlide") end
+		if trial then
+			Actions:UnbindAction("GravitasSlide")
+			Actions:UnbindAction("GravitasSprint")
+		end
 		Actions:UnbindAction("Home")
 		Actions:UnbindAction("GravitasMouseLock")
 		for _, connection in scope do connection:Disconnect() end

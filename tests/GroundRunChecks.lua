@@ -27,27 +27,33 @@ mt.__index = function(v, key)
 end
 local zero,x,y,z = vec(0,0,0),vec(1,0,0),vec(0,1,0),vec(0,0,1)
 local function near(a,b) assert(math.abs(a-b)<1e-6, tostring(a).." ~= "..tostring(b)) end
-local function run(initial,input,seconds,hz)
+local function run(initial,input,seconds,hz,sprint)
 	local v=initial
 	for _=1,math.floor(hz*seconds+0.5) do
 		local slices=math.ceil(120/hz)
-		for _=1,slices do v=advance(v,input,1/(hz*slices),rules) end
+		for _=1,slices do v=advance(v,input,1/(hz*slices),rules,sprint) end
 	end
 	return v
 end
 for _, hz in ipairs({30,60,120}) do
 	for _, axis in ipairs({x,y,z,x*(-1),y*(-1),z*(-1),vec(0.6,0.8,0)}) do
-		local v = run(zero,axis,1,hz)
+		local base = run(zero,axis,1,hz,false)
+		near(base:Dot(axis),20)
+		local v = run(base,axis,1,hz,true)
+		local released = advance(v,axis,1/120,rules,false)
+		assert(released.Magnitude>20 and released.Magnitude<28)
+		near(run(released,axis,0.2,hz,false):Dot(axis),20)
+		near(run(v,axis,0.2,hz):Dot(axis),20)
 		near(v:Dot(axis),28)
-		near(run(zero,axis*0.5,1,hz).Magnitude,10)
-		near(run(zero,axis*0.85,1,hz).Magnitude,17)
+		near(run(zero,axis*0.5,1,hz,true).Magnitude,10)
+		near(run(zero,axis*0.85,1,hz,true).Magnitude,17)
 		near(run(v,zero,0.2,hz).Magnitude,0)
 		assert(run(v,axis*(-1),0.17,hz):Dot(axis)<0)
 	end
 end
 local v, fullTime, stopDistance = zero,nil,0
 for i=1,120 do
-	local nextV = advance(v,x,1/120,rules)
+	local nextV = advance(v,x,1/120,rules,true)
 	assert(nextV.x>=v.x and nextV.x<=28)
 	if nextV.x>=27.999 and not fullTime then fullTime=i/120 end
 	if i==12 then near(nextV.x,15.5) end
@@ -57,20 +63,20 @@ end
 assert(fullTime>0.68 and fullTime<0.72)
 for i=1,24 do v=advance(v,zero,1/120,rules); stopDistance=stopDistance+v.x/120 end
 assert(stopDistance>1.9 and stopDistance<2.3)
-local gentle = run(x*28,vec(math.cos(0.1),math.sin(0.1),0),0.1,60)
-local sharp = run(x*28,y,0.1,60)
+local gentle = run(x*28,vec(math.cos(0.1),math.sin(0.1),0),0.1,60,true)
+local sharp = run(x*28,y,0.1,60,true)
 assert(gentle.Magnitude>27 and sharp.Magnitude<22 and sharp.y>0)
 near(advance(x*55,zero,1/120,rules).x,55-rules.LandingBrake/120)
 near(advance(zero,x*12,1/120,rules).x,rules.GroundAcceleration/120)
-local snapshot=run(zero,z,0.4,60)
-local replay=run(snapshot,z,0.2,60)
-near((replay-run(zero,z,0.6,60)).Magnitude,0)
+local snapshot=run(zero,z,0.4,60,true)
+local replay=run(snapshot,z,0.2,60,true)
+near((replay-run(zero,z,0.6,60,true)).Magnitude,0)
 -- A wall can zero actual velocity for any number of ticks. No banked sprint.
-for _=1,120 do near(advance(zero,x,1/120,rules).x,155/120) end
+for _=1,120 do near(advance(zero,x,1/120,rules,true).x,155/120) end
 for i=1,5000 do
 	local angle=i*0.03
 	local wish=vec(math.cos(angle),math.sin(angle),0)*(i%7==0 and 0.4 or 1)
-	v=advance(v,wish,1/120,rules)
+	v=advance(v,wish,1/120,rules,i%5~=0)
 	assert(v.Magnitude<=28.00001)
 end
 print(string.format("PASS ground running: %.3fs to full sprint, %.2f studs to stop; gentle/sharp %.2f/%.2f",fullTime,stopDistance,gentle.Magnitude,sharp.Magnitude))

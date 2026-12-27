@@ -1,9 +1,8 @@
--- Both vectors are tangent to personal up. The existing velocity snapshot is
--- the entire sprint state, so prediction and replay need no new input or timer.
-local function advance(lateral, wish, dt, rules)
+-- Sprint is held input. The velocity snapshot carries the ramp across ticks.
+local function advance(lateral, wish, dt, rules, sprint)
 	local speed = lateral.Magnitude
 	local strength = math.min(1, wish.Magnitude)
-	local extra = math.clamp((strength - rules.SprintInput) / (1 - rules.SprintInput), 0, 1)
+	local extra = sprint and math.clamp((strength - rules.SprintInput) / (1 - rules.SprintInput), 0, 1) or 0
 	local targetSpeed = rules.Speed * strength + rules.SprintBonus * extra
 	local goal = wish * 0
 	if strength > 0 then goal = wish.Unit * targetSpeed end

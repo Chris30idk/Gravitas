@@ -76,7 +76,9 @@ for _, lane in ipairs({
 	body.up = up
 	body:advance(1/60, Vector3.zero)
 	assert(body.grounded, "Missing lane support")
-	for _ = 1, 60 do body:advance(1/60, wish) end
+	for _ = 1, 15 do body:advance(1/60, wish) end
+	assert(math.abs(body.vel:Dot(wish) - 20) < 0.05, "Base run on " .. tostring(up))
+	for _ = 1, 45 do body:advance(1/60, wish, true) end
 	assert(body.grounded and math.abs(body.vel:Dot(wish) - 28) < 0.05, "Sprint on " .. tostring(up))
 	body.jumpTime = runner.JumpBuffer
 	body:advance(1/60, wish)

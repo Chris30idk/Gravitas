@@ -32,7 +32,7 @@ Hidden by default after local confirmation. For troubleshooting, set the
 Workspace boolean attribute `GravitasRunCheck` to true before Play.
 
 On open flat ground away from spawn, hold W for a second, release for a
-second, then hold W again. Capture **RUN CHECK** on a start that hitches.
+second, then hold W again. Repeat with Shift held and toggle Shift mid-run. Capture **RUN CHECK** on a start that hitches.
 It samples the first 750 ms of each grounded run request, stays visible for
 12 seconds and only runs in manual Practice. The report stays on the client.
 

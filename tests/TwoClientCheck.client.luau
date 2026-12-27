@@ -145,6 +145,7 @@ local function drive()
 		jump = jump or (t >= 11.12 and t < 11.3)
 	end
 	context.Travel.Feed:Fire(move)
+	context.Sprint.Feed:Fire(move.Magnitude > 0)
 	context.Leap.Feed:Fire(jump)
 	context.Target.Feed:Fire(target)
 	sample(t)

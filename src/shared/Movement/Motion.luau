@@ -90,7 +90,7 @@ function Motion:launch(target)
 	return true
 end
 
-function Motion:step(dt, wish)
+function Motion:step(dt, wish, sprint)
 	local up = self.up
 	self.cooldown = math.max(0, self.cooldown - dt)
 	self.grace = if self.grounded then self.rules.Grace else math.max(0, self.grace - dt)
@@ -104,7 +104,7 @@ function Motion:step(dt, wish)
 	if self.grounded and self.low then
 		lateral = Slide.advance(self, lateral, wish, dt)
 	elseif self.grounded and self.rules.SprintBonus > 0 then
-		lateral = groundRun(lateral, wish, dt, self.rules)
+		lateral = groundRun(lateral, wish, dt, self.rules, sprint)
 	elseif self.grounded then
 		-- Preserve the playground response for comparison.
 		local accel = if lateral.Magnitude > self.rules.Speed + 1 then self.rules.LandingBrake else self.rules.GroundAcceleration
@@ -172,9 +172,9 @@ function Motion:step(dt, wish)
 	self.grounded = supported
 end
 
-function Motion:advance(dt, wish)
+function Motion:advance(dt, wish, sprint)
 	local count = math.max(1, math.ceil(dt * 120))
-	for _ = 1, count do self:step(dt / count, wish) end
+	for _ = 1, count do self:step(dt / count, wish, sprint) end
 end
 
 return Motion

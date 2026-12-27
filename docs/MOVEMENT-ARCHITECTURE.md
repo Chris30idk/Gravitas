@@ -23,7 +23,7 @@ The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to
 | Luau boundary | Contract |
 | --- | --- |
 | `Rules.resolve(preset, role)` | Frozen rules shared by solver and HUD. Trial server sets Hider on spawn. Seeker awaits role assignment. |
-| `Presentation:send` | Travel, Target (world point), Leap and Slide via scriptable InputBindings. Camera and device code stay local. |
+| `Presentation:send` | Travel, Target (world point), Leap, Slide and Sprint via scriptable InputBindings. Camera and device code stay local. |
 | `World.ray / World.sweep -> Hit?` | Query the same static arena solids and spawn. Return distance, point, outward normal and eligibility. Untagged solids still block. |
 | `PlayerMovement.step` | At 60 Hz reconstruct Motion from root attributes, request, consume, advance and commit. The solver stays independent of devices, network and presentation. |
 | `Presentation:read` | Camera, effects and HUD consume predicted state. Trial rig tracks run in `TrialAnimation.step` inside the simulation adapter for replication. No client procedural joint override in the trial; the playground retains its fallback. Observers use replicated motion. |
@@ -38,7 +38,7 @@ The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to
 2. Accept the latest valid snap press only within the configured buffer or when ready. Store the aimed point at press time. Keep jump intent and support grace on separate clocks. As in v0.2, check snap readiness before decrementing cooldown in integration. Readiness wins a tie with buffer expiry. The current render loop consumes once per frame, so compare boundary inputs explicitly before switching to simulation ticks.
 3. Resolve a ready snap before jump, then continuous movement. Success clears jump and grace, sets up to the hit normal and starts cooldown. Failure consumes only the invalid snap. A buffered snap still waiting permits a legal jump. Reorient the movement basis on the same step using the existing stable half-turn rule.
 4. Preserve the launch calculation. Relative to the new up, retain 78% of tangential velocity and 78% of closing speed, add the launch impulse and bounded aim assist, then cap the vector. Apply gravity along negative up. Preserve swept contacts, small steps, support probes and the speed cap through integration. Split long simulation intervals into equal slices no longer than 1/120 s. Consume edges once.
-5. Emit launch, jump and impact cues. Smooth inversions from the visible camera frame, preserve free aim and Shift/V lock, and drive locomotion from tangent travel. Keep camera easing out of steering. Deduplicate replayed cues by life, action occurrence and kind.
+5. Emit launch, jump and impact cues. Smooth inversions from the visible camera frame, preserve free aim and center lock, and drive locomotion from tangent travel. Keep camera easing out of steering. Deduplicate replayed cues by life, action occurrence and kind.
 
 For a later move, add an explicit ordered candidate with eligibility, priority, cost, cancellation and a bounded velocity change. Only the solver commits it. For example, a clear contextual vault can consume jump, otherwise ordinary jump remains available. Avoid an extensible plug-in framework until multiple moves need it.
 
@@ -57,7 +57,7 @@ basis even when the avatar is still turning. Test W → W+D → W, strafe taps,
 reversals and a snap mid-turn on the floor, wall and ceiling. Check both
 players' views. Run `texlua tests/GroundRunChecks.lua` for offline checks.
 
-## Automatic sprint trial
+## Sprint input
 
 The competitive preset adds 8 studs/s of continuous ground speed above base
 run. The existing 155 studs/s² acceleration gets a Hider to 20, then speed gain
@@ -75,9 +75,14 @@ Jump and snap launch reuse the current velocity. Air steering still uses base
 speed for headroom. The run track keeps playing during acceleration. Driven run cadence
 uses 1/8x playback steps up to 1.75x. Physical velocity remains continuous.
 
-Both peers derive speed from validated Travel and the existing Velocity snapshot.
-No sprint input, timer, extra replication or client-supplied speed. The movement
-solver and camera remain independent of clip playback.
+In the trial, either Ctrl toggles local aim lock. C requests a slide at the
+usual speed threshold, even without Shift. Either Shift requests sprint while
+moving with WASD. Touch and controller sticks keep progressive sprint.
+The bridge clears sprint when input is blocked. Both peers read the held
+Sprint boolean each tick and derive speed from validated Travel, the preset
+and the Velocity snapshot. Releasing Shift changes the ground target while
+preserving airborne and slide carry. No sprint timer or extra root attribute
+is needed. The scripted pair routes request sprint when moving.
 
 Offline checks from repository root: `texlua tests/GroundRunChecks.lua` and
 `texlua tests/TrialAnimationChecks.lua` exercise the actual ground function and

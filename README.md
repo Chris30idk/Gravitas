@@ -61,10 +61,14 @@ tests retain the competitive 5 s recharge to check early snap rejection.
 The server moves each root,
 the owning client predicts, and observers see replicated motion. No tags or rounds yet.
 
+In the trial, **Ctrl** toggles center aim, **Shift** sprints while held
+and **C** slides. Either side of the keyboard works for Ctrl and Shift.
+Controller and touch keep progressive sprint near full stick deflection.
+
 ### Slide and slide jump (trial candidate)
 
 After syncing, restart Play in your existing multiplayer place. Sprint on
-open ground, tap **C** or **Left Ctrl** once, then press **Space** while
+open ground, tap **C** once, then press **Space** while
 the HUD says **SLIDE**. Earlier jumps retain more speed. Try it again on a
 wall or the ceiling. Controller B and a touch button are experimental.
 
@@ -96,7 +100,7 @@ manual review. If fetching keeps failing, check your network and GitHub sign-in.
 The launcher never commits, pushes or publishes. To test its Git behavior
 in disposable checkouts, run `bash tests/LiveSyncChecks.sh` in Git Bash.
 
-### Automatic sprint candidate
+### Hold to sprint
 
 For manual sync without the launcher, use `rojo serve tests/authority.project.json --port 34873`
 and check that the plugin says **GravitasTrial**. The default **Gravitas**
@@ -110,13 +114,13 @@ print("Trial", workspace:GetAttribute("GravitasTrial"), "Authority", workspace.A
 ```
 
 Expect true, Server and true. Use the existing authority trial with its required
-Workspace settings. Restart Play after syncing. Hold W on an open surface and
-watch speed rise from 20 to 28 studs/s. Release W briefly and press it again,
-then repeat after a complete stop. Check for a visible hitch each time.
-Test reversal, wide and sharp
-turns, half-stick walking, wall/ceiling running, jump and Q while sprinting.
-The playground stays at 20. Shift/V still toggle aim lock. See
-[ground movement checks](docs/MOVEMENT-ARCHITECTURE.md#automatic-sprint-trial).
+Workspace settings. Restart Play after syncing. Hold W on open ground to reach 20 studs/s.
+Hold Shift to reach 28, then release Shift while moving to return to 20.
+Toggle Ctrl during a sprint and check that aim changes without sliding.
+Test brief stops, full stops, sharp turns, half-stick walking, wall/ceiling
+running, jump and Q while sprinting. Watch for animation hitches on both clients.
+The playground stays at 20 and keeps Shift/V for aim lock. See
+[ground movement checks](docs/MOVEMENT-ARCHITECTURE.md#sprint-input).
 
 For an automated run, use the trial's **Edit** Command Bar.
 

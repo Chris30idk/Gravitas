@@ -31,7 +31,7 @@ Status key: [x] completed or observed in the current prototype; [ ] remaining. E
 
 ## 2 — Foundational multiplayer parkour (P0)
 
-- [ ] Validate [automatic sprint](MOVEMENT-ARCHITECTURE.md#automatic-sprint-trial) in GravitasTrial. Candidate implements progressive speed, braking, directional momentum and continuous run cadence. Check both players before accepting movement tuning.
+- [ ] Validate [hold-to-sprint controls](MOVEMENT-ARCHITECTURE.md#sprint-input) in GravitasTrial. Candidate implements progressive speed, braking, directional momentum and continuous run cadence. Check both players before accepting movement tuning.
 - [x] Implement a [powerslide and slide jump candidate](MOVEMENT-ARCHITECTURE.md#slide-and-slide-jump) with buffered intent, bounded entry speed and gravity-relative clearance. Offline checks passed.
 - [ ] Verify timing, low openings, blocked jumps, camera, snap exits and observer motion in Studio. Run `GravitasSlidePair` with and without delay/loss. The seated pose is temporary.
 - [ ] Add contextual vaulting, then wall kick, then landing roll, one transition at a time. Resolve action precedence, cancellation, and ordinary jump fallback. Compare universal vs specialized moves in traversal tests; do not finalize loadouts yet.

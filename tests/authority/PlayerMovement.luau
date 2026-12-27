@@ -69,7 +69,8 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	local target = context:FindFirstChild("Target")
 	local leap = context:FindFirstChild("Leap")
 	local slide = context:FindFirstChild("Slide")
-	if not travel or not target or not leap or not slide then return end
+	local sprint = context:FindFirstChild("Sprint")
+	if not travel or not target or not leap or not slide or not sprint then return end
 	local role = root:GetAttribute("TrialRole")
 	if not role then
 		if Run:IsClient() then return end
@@ -126,7 +127,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		wish = turn:VectorToWorldSpace(wish)
 		root:SetAttribute("LaunchId", root:GetAttribute("LaunchId") + 1)
 	end
-	body:advance(dt, wish)
+	body:advance(dt, wish, sprint:GetState() == true)
 	if body.impact > 18 then
 		root:SetAttribute("LandingId", root:GetAttribute("LandingId") + 1)
 		root:SetAttribute("ImpactSpeed", body.impact)

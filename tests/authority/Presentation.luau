@@ -11,7 +11,7 @@ function Bridge.new(player, root)
 	local context = player:WaitForChild("GravitasInput")
 	return setmetatable({
 		root = root, player = player, travel = context.Travel.Feed, target = context.Target.Feed, leap = context.Leap.Feed,
-		slideInput = context.Slide.Feed, slideUntil = 0,
+		sprintInput = context.Sprint.Feed, slideInput = context.Slide.Feed, slideUntil = 0,
 		launchId = 0, landingId = 0, snapUntil = 0, jumpUntil = 0, point = Vector3.zero,
 	}, Bridge)
 end
@@ -32,9 +32,10 @@ function Bridge:slide()
 	self.slideUntil = os.clock() + 0.05
 end
 
-function Bridge:send(wish, paused)
+function Bridge:send(wish, paused, sprint)
 	local now = os.clock()
 	self.travel:Fire(wish)
+	self.sprintInput:Fire(not paused and sprint == true)
 	self.target:Fire(if not paused and now < self.snapUntil then self.point else Vector3.zero)
 	self.leap:Fire(not paused and now < self.jumpUntil)
 	self.slideInput:Fire(not paused and now < self.slideUntil)
