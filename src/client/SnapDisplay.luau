@@ -33,7 +33,7 @@ function Display.new(playerGui, touch, character, trial)
 	local bar = make("Frame", gui, {
 		Name = "Readout", BackgroundColor3 = dark, BackgroundTransparency = 0.14,
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22),
-		Size = UDim2.fromOffset(if touch then 170 else 330, 48), BorderSizePixel = 0, ClipsDescendants = true,
+		Size = UDim2.fromOffset(if touch then 170 else 330, if trial then 66 else 48), BorderSizePixel = 0, ClipsDescendants = true,
 	})
 	make("UICorner", bar, {CornerRadius = UDim.new(0, 8)})
 	local function label(parent, h, y, size)
@@ -45,6 +45,12 @@ function Display.new(playerGui, touch, character, trial)
 	self.readout = label(bar, 22, 3, 13)
 	self.help = label(bar, 16, 23, 11)
 	self.help.TextColor3 = Color3.fromRGB(198, 211, 227)
+	if trial then
+		self.vaultHint = label(bar, 18, 40, 12)
+		self.vaultHint.TextColor3 = cyan
+		self.vaultHint.Text = if touch then "Jump near edge to vault" else "Space  Jump / Vault near a ledge"
+		self.vaultUntil = 0
+	end
 	self.touch = touch
 	self.help.Text = "Drag to aim"
 	self.fill = make("Frame", bar, {
@@ -125,6 +131,13 @@ function Display:clear()
 end
 
 function Display:update(motion, hit, pulse, paused, point, cursorAim)
+	if self.vaultHint then
+		local now = os.clock()
+		if motion.vaulting then self.vaultUntil = now + 1 end
+		self.vaultHint.Text = if motion.vaulting then "VAULT"
+			elseif now < self.vaultUntil then "VAULT triggered"
+			elseif self.touch then "Jump near edge to vault" else "Space  Jump / Vault near a ledge"
+	end
 	local dashTenths = math.ceil(motion.dashLock * 10)
 	local slideTenths = math.ceil(motion.slideLock * 10)
 	if self.cursorAim ~= cursorAim or self.dashTenths ~= dashTenths or self.slideTenths ~= slideTenths then
