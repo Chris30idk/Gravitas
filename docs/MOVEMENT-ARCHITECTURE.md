@@ -42,6 +42,21 @@ The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to
 
 For a later move, add an explicit ordered candidate with eligibility, priority, cost, cancellation and a bounded velocity change. Only the solver commits it. For example, a clear contextual vault can consume jump, otherwise ordinary jump remains available. Avoid an extensible plug-in framework until multiple moves need it.
 
+## Trial avatar turning
+
+The fixed step sends the original tangent input to movement immediately.
+`FacingTarget` keeps the last requested heading on the predicted root,
+including after key release. The root's actual heading eases toward it
+about personal up, using the playground response of 16 per second and a
+1080°/s cap for sharp reversals. An exact reversal uses a consistent side.
+The camera and run cadence do not use the eased heading.
+
+On a snap both headings rotate into the new plane immediately. A half-turn
+uses the right vector of the requested heading, preserving the prior steering
+basis even when the avatar is still turning. Test W → W+D → W, strafe taps,
+reversals and a snap mid-turn on the floor, wall and ceiling. Check both
+players' views. Run `texlua tests/GroundRunChecks.lua` for offline checks.
+
 ## Automatic sprint trial
 
 The competitive preset adds 8 studs/s of continuous ground speed above base

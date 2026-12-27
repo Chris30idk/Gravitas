@@ -23,7 +23,8 @@ Status key: [x] completed or observed in the current prototype; [ ] remaining. E
 - [x] Define [movement contracts](MOVEMENT-ARCHITECTURE.md) and extract shared solver, world queries and presets. Compare to v0.2 (1,260 simulated frames). Keep MovementChecks and SharedChecks.
 - [x] Trial server simulation, predicted anchored root, server time, snap rules, speed bounds and fixed Hider role.
 - [x] [Studio pair test](../README.md#multiplayer-trial) for independent motion, observed orientation, run/jump clips, rejected prediction, early snap, final position agreement and character replacement under simulated delay and loss.
-- [ ] Accept the run-onset animation candidate: no visible start/stop hitch, correct observer animation, no duplicate pose writer. See [animation notes](ANIMATION-CHECKS.md).
+- [x] Local tester reported smooth run starts at `ff1244e`. See [animation notes](ANIMATION-CHECKS.md).
+- [ ] Confirm the observer sees smooth starts under delay and loss, with no duplicate pose writer. Verify [diagonal turning](MOVEMENT-ARCHITECTURE.md#trial-avatar-turning) and mid-turn snaps on both clients.
 - [ ] Check immediate spawn, buffered rollback, cue duplication, streaming boundaries, focus changes and disconnect cleanup. Compare camera and controls during manual two-player traversal.
 
 **Gate:** both players traverse floor, walls and ceiling smoothly, independently and under delay/loss; invalid shifts cannot bypass recharge. Animation onset, correction and respawn regressions are resolved or explicitly characterized.

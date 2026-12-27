@@ -39,7 +39,7 @@ function Bridge:read(body)
 	local role = root:GetAttribute("TrialRole")
 	local preset = root:GetAttribute("TrialPreset")
 	if not role or not preset or not root:GetAttribute("GravityUp") then return false, false end
-	if preset == "Practice" and not self.probe then
+	if preset == "Practice" and not self.probe and workspace:GetAttribute("GravitasRunCheck") then
 		local gui = self.player.PlayerGui:FindFirstChild("GravitySnap")
 		if gui then self.probe = RunProbe.new(root, gui) end
 	end

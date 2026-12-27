@@ -1,7 +1,7 @@
 # Multiplayer run-onset animation — candidate from 2d3007c
 
-**Status:** the hitch persisted in manual testing through `bb75bc5`.
-The controller and cadence changes need Studio verification. Keep
+**Status:** the tester reported the local run-start hitch resolved at
+`ff1244e`. Observer and network-shaped checks remain pending. Keep
 `main` at 2d3007c until accepted. `chase-foundation` is preserved and deferred.
 Use the existing `tests/authority.project.json` multiplayer place.
 
@@ -26,7 +26,10 @@ writes, followed by none at steady speed. Nineteen replacement tracks
 already at target speed require no playback writes. Check for uneven
 cadence while accelerating. These tests cannot establish a visual fix.
 
-### Temporary Practice readout
+### Optional Practice readout
+
+Hidden by default after local confirmation. For troubleshooting, set the
+Workspace boolean attribute `GravitasRunCheck` to true before Play.
 
 On open flat ground away from spawn, hold W for a second, release for a
 second, then hold W again. Capture **RUN CHECK** on a start that hitches.
@@ -43,8 +46,6 @@ It samples the first 750 ms of each grounded run request, stays visible for
   jumps are ambiguous near the end of the loop. Rollbacks count client-wide
   RunService.Rollback events. The count cannot attribute a correction to
   a particular character. An unavailable signal shows n/a.
-
-Remove the temporary readout once the issue is isolated.
 
 ### Earlier candidates
 

@@ -24,7 +24,7 @@ Last organized: 2026-12-26. This document reflects the current design discussion
 
 ## Next session — first achievable milestone
 
-1. Keep `main` at `2d3007c`. In GravitasTrial, retest the [automatic sprint candidate](../README.md#automatic-sprint-candidate) on `movement-sprint` after the run-start adjustment. At `3729365` manual testing reached 28 studs/s but the hitch persisted. See [animation checks](ANIMATION-CHECKS.md).
+1. Keep `main` at `2d3007c`. In GravitasTrial, retest the [automatic sprint candidate](../README.md#automatic-sprint-candidate) on `movement-sprint` with diagonal turns and mid-turn snaps. The local tester reported the run-start hitch resolved at `ff1244e`. See [animation checks](ANIMATION-CHECKS.md).
 2. Run `GravitasPair` and `GravitasPairEarly`, verify animation onset and rollback in Studio, and play manual two-person traversal. Keep the default playground intact.
 3. Build slide/slide-jump, vault, wall kick and landing roll incrementally in the multiplayer movement system (roadmap gate 2). Tagging and rounds are deferred; preserve `chase-foundation` without merging it.
 

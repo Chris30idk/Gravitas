@@ -20,6 +20,9 @@ mt.__sub = function(a,b) return vec(a.x-b.x,a.y-b.y,a.z-b.z) end
 mt.__index = function(v, key)
 	if key=="Unit" then assert(v.Magnitude>0); return v*(1/v.Magnitude) end
 	if key=="Dot" then return function(a,b) return a.x*b.x+a.y*b.y+a.z*b.z end end
+	if key=="Cross" then return function(a,b)
+		return vec(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x)
+	end end
 	error(key)
 end
 local zero,x,y,z = vec(0,0,0),vec(1,0,0),vec(0,1,0),vec(0,0,1)
@@ -71,3 +74,28 @@ for i=1,5000 do
 	assert(v.Magnitude<=28.00001)
 end
 print(string.format("PASS ground running: %.3fs to full sprint, %.2f studs to stop; gentle/sharp %.2f/%.2f",fullTime,stopDistance,gentle.Magnitude,sharp.Magnitude))
+
+local turnFacing = dofile("tests/authority/TurnFacing.luau")
+math.atan2 = math.atan2 or math.atan
+for _,up in ipairs({y,y*(-1),x,z,vec(0.6,0.8,0)}) do
+	local forward = (up==z and y or z*(-1))
+	local right = forward:Cross(up)
+	for _,hz in ipairs({30,60,120}) do
+		for _,target in ipairs({(forward+right).Unit,(forward-right).Unit,right,forward*(-1)}) do
+			local current=forward
+			for i=1,hz do
+				local nextFacing=turnFacing(current,target,up,1/hz)
+				near(nextFacing.Magnitude,1)
+				near(nextFacing:Dot(up),0)
+				assert(nextFacing:Dot(current)>=math.cos(math.rad(1080)/hz)-1e-6)
+				assert(nextFacing:Dot(target)>=current:Dot(target)-1e-6)
+				if i==1 then assert(nextFacing:Dot(target)<0.999 and nextFacing:Dot(current)<0.999) end
+				if i==hz/2 then near((nextFacing-target).Magnitude,0) end
+				current=nextFacing
+			end
+			local back=turnFacing(current,forward,up,1/hz)
+			assert(back:Dot(forward)<0.999 and back:Dot(current)<0.999)
+		end
+	end
+end
+print("PASS gravity-relative facing: diagonals, release, strafes and reversals at 30/60/120 Hz")

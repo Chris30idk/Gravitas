@@ -5,6 +5,7 @@ local Motion = require(movement.Motion)
 local Rules = require(movement.Rules)
 local World = require(movement.World)
 local TrialAnimation = require(script.Parent.TrialAnimation)
+local turnFacing = require(script.Parent.TurnFacing)
 local zero = Vector3.zero
 local params, spawnPad
 local PlayerMovement = {}
@@ -77,6 +78,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		root:SetAttribute("ImpactSpeed", 0)
 		root:SetAttribute("HeldSnap", false)
 		root:SetAttribute("HeldJump", false)
+		root:SetAttribute("FacingTarget", -Vector3.zAxis)
 		local home = spawnPad.Position + Vector3.yAxis * (spawnPad.Size.Y * 0.5 + root:GetAttribute("BodyHeight") + 0.1)
 		commit(root, Motion.new(params, root:GetAttribute("BodyHeight"), home), -Vector3.zAxis)
 		return
@@ -101,9 +103,12 @@ function PlayerMovement.step(root, humanoid, context, dt)
 
 	local oldUp = body.up
 	local facing = root.CFrame.LookVector
+	local targetFacing = root:GetAttribute("FacingTarget") or facing
 	if body:consume(dt, true) then
-		local turn = Motion.turn(oldUp, body.up, root.CFrame.RightVector)
+		-- Preserve the previous input basis for a half-turn during a steer.
+		local turn = Motion.turn(oldUp, body.up, targetFacing:Cross(oldUp).Unit)
 		facing = turn:VectorToWorldSpace(facing)
+		targetFacing = turn:VectorToWorldSpace(targetFacing)
 		wish = turn:VectorToWorldSpace(wish)
 		root:SetAttribute("LaunchId", root:GetAttribute("LaunchId") + 1)
 	end
@@ -112,8 +117,9 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		root:SetAttribute("LandingId", root:GetAttribute("LandingId") + 1)
 		root:SetAttribute("ImpactSpeed", body.impact)
 	end
-	if wish.Magnitude > 0.05 then facing = wish.Unit end
-	commit(root, body, facing)
+	if wish.Magnitude > 0.05 then targetFacing = wish.Unit end
+	root:SetAttribute("FacingTarget", targetFacing)
+	commit(root, body, turnFacing(facing, targetFacing, body.up, dt))
 	TrialAnimation.step(root, humanoid, body, wish)
 end
 
