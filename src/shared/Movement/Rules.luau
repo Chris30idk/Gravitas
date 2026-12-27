@@ -3,6 +3,8 @@
 local playground = table.freeze({
 	Speed = 20, Jump = 48, Gravity = 122, MaxSpeed = 106,
 	GroundAcceleration = 155, LandingBrake = 68, AirAcceleration = 53,
+	SprintBonus = 0, SprintAcceleration = 14, SprintInput = 0.85,
+	StopBrake = 180, ReverseBrake = 210,
 	Boost = 34, Carry = 0.78, SnapGravity = 98, AssistLimit = 56,
 	Cooldown = 0.52, SnapBuffer = 0.13, JumpBuffer = 0.14, Grace = 0.10,
 	Radius = 1.38, Skin = 0.035, MinGap = 0.15, AimRange = 230,
@@ -13,6 +15,7 @@ export type Rules = typeof(playground)
 local function competitive(speed: number, maxSpeed: number, cooldown: number): Rules
 	local rules = table.clone(playground)
 	rules.Speed, rules.MaxSpeed, rules.Cooldown = speed, maxSpeed, cooldown
+	rules.SprintBonus = 8
 	rules.AllowReset = false
 	return table.freeze(rules)
 end

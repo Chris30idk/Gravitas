@@ -49,4 +49,29 @@ for _, hz in {30, 60, 120} do
 	run(2)
 	assert(body.grounded and math.abs(body.pos.Z + 67.08) < 0.15)
 end
-return "Shared motion checks passed"
+-- Isolated lanes on the generated floor, east wall and ceiling.
+local x, y = Vector3.xAxis, Vector3.yAxis
+local runner = Rules.resolve("Competitive", "Hider")
+for _, lane in ipairs({
+	{Vector3.new(0, 0.25, -10), y, x},
+	{Vector3.new(70, 16, -20), -x, y},
+	{Vector3.new(0, 70.25, 0), -y, x},
+}) do
+	local origin, up, wish = lane[1], lane[2], lane[3]
+	local body = Motion.new(params, 2.887, origin + up * (2.887 + runner.Skin), runner)
+	body.up = up
+	body:advance(1/60, Vector3.zero)
+	assert(body.grounded, "Missing lane support")
+	for _ = 1, 60 do body:advance(1/60, wish) end
+	assert(body.grounded and math.abs(body.vel:Dot(wish) - 28) < 0.05, "Sprint on " .. tostring(up))
+	body.jumpTime = runner.JumpBuffer
+	body:advance(1/60, wish)
+	assert(not body.grounded and body.vel:Dot(up) > 44 and math.abs(body.vel:Dot(wish) - 28) < 0.05, "Sprint jump")
+	body:reset(origin)
+	assert(body.vel == Vector3.zero, "Sprint persisted through reset")
+end
+local transfer = Motion.new(params, 2.887, home, runner)
+transfer.vel = x * 28
+assert(transfer:launch({point = north, normal = Vector3.zAxis}))
+assert(math.abs(transfer.vel.X - 28 * runner.Carry) < 0.01 and transfer.cooldown == runner.Cooldown, "Sprint snap carry")
+return "Shared motion and sprint checks passed"

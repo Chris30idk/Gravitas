@@ -49,7 +49,11 @@ function TrialAnimation.step(root, humanoid, body, wish)
 	if body.grounded then
 		local nominal = 8
 		if state == "run" then nominal = 16 end
-		rate = math.clamp(speed / nominal, 0.4, 1.7)
+		-- Continue the same run cycle across the sprint ramp. Cap the
+		-- cadence during fast landings instead of matching flight speed.
+		local maxRate = 1.7
+		if state == "run" and body.rules.SprintBonus > 0 then maxRate = 1.75 end
+		rate = math.clamp(speed / nominal, 0.4, maxRate)
 		-- Keep default idle at its lower priority; our ground gait owns motion.
 		if track.Priority ~= Enum.AnimationPriority.Movement then track.Priority = Enum.AnimationPriority.Movement end
 		if not track.Looped then track.Looped = true end

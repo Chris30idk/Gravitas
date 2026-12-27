@@ -58,6 +58,26 @@ from the trial. Start **Server & Clients** with two players for manual movement 
 Both use Hider settings (5 s recharge, no R reset). The server moves each root,
 the owning client predicts, and observers see replicated motion. No tags or rounds yet.
 
+### Automatic sprint candidate
+
+For live sync from this checkout, use `rojo serve tests/authority.project.json`
+and check that the plugin says **GravitasTrial**. The default **Gravitas**
+session is the local playground. The Studio window title can differ from both.
+Save your hand-built place separately before switching configurations. Check
+the active place from the Studio Command Bar without changing anything.
+
+```lua
+print("Trial", workspace:GetAttribute("GravitasTrial"), "Authority", workspace.AuthorityMode,
+    "Simulation present", game.ReplicatedStorage:FindFirstChild("Simulation") ~= nil)
+```
+
+Expect true, Server and true. Use the existing authority trial with its required
+Workspace settings. Restart Play after syncing. Hold W on an open surface and
+watch speed rise from 20 to 28 studs/s. Test release, reversal, wide and sharp
+turns, half-stick walking, wall/ceiling running, jump and Q while sprinting.
+The playground stays at 20. Shift/V still toggle aim lock. See
+[ground movement checks](docs/MOVEMENT-ARCHITECTURE.md#automatic-sprint-trial).
+
 For an automated run, use the trial's **Edit** Command Bar.
 
 ```lua

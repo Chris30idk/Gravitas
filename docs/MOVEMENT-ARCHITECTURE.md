@@ -42,6 +42,38 @@ The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to
 
 For a later move, add an explicit ordered candidate with eligibility, priority, cost, cancellation and a bounded velocity change. Only the solver commits it. For example, a clear contextual vault can consume jump, otherwise ordinary jump remains available. Avoid an extensible plug-in framework until multiple moves need it.
 
+## Automatic sprint trial
+
+The competitive preset adds 8 studs/s of continuous ground speed above base
+run. The existing 155 studs/s² acceleration gets a Hider to 20, then speed gain
+is limited to 14 studs/s² up to 28 (about 0.70 s total on open ground).
+Analog input through 85% scales base speed only, then progressively adds sprint.
+The unused Seeker setting uses the same bonus. Set SprintBonus to 0 to recover
+the previous ground response, as in the playground.
+
+`GroundRun` approaches a target velocity in the personal tangent plane. Gentle
+steering retains speed. Sharp turns cost speed through the change of direction.
+Release brakes at 180 studs/s² and opposing input at 210. Above sprint speed
+plus one stud/s, existing landing braking takes precedence. A blocked player
+cannot accumulate sprint. Carried momentum can return a player to sprint sooner.
+Jump and snap launch reuse the current velocity. Air steering still uses base
+speed for headroom. The run track keeps playing with cadence scaled by actual
+tangent speed up to 1.75x.
+
+Both peers derive speed from validated Travel and the existing Velocity snapshot.
+No sprint input, timer, extra replication or client-supplied speed. The movement
+solver and camera remain independent of clip playback.
+
+Offline checks from repository root: `texlua tests/GroundRunChecks.lua` and
+`texlua tests/TrialAnimationChecks.lua` exercise the actual ground function and
+animation adapter with mocked vectors and tracks. Both passed. An additional
+Lua-adapted solver check with planar mocks passed sprint jump, snap carry and
+1,050 playground comparison frames against fbbaa72. Studio and Rojo remain
+untested here. Run SharedChecks in Studio for isolated surface lanes and both
+pair probes for movement regressions. The scripted opening run lasts 0.55 s,
+so verify sustained full speed and observer animation manually with two clients
+at zero shaping and again with delay/loss before accepting sprint tuning.
+
 ## Multiplayer decision and risks
 
 The [Roblox Server Authority](https://create.roblox.com/docs/projects/server-authority) trial uses a separate project because it changes replication, input, simulation and signal settings. Preserve that separation.

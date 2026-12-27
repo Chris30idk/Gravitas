@@ -30,7 +30,7 @@ Status key: [x] completed or observed in the current prototype; [ ] remaining. E
 
 ## 2 — Foundational multiplayer parkour (P0)
 
-- [ ] Refine baseline acceleration/deceleration, momentum feel, camera and animation transitions only where tests reveal issues. Keep accepted Gravity Snap behavior as the regression baseline.
+- [ ] Validate [automatic sprint](MOVEMENT-ARCHITECTURE.md#automatic-sprint-trial) in GravitasTrial. Candidate implements progressive speed, braking, directional momentum and continuous run cadence. Check both players and tune before sliding.
 - [ ] Implement powerslide and slide jump incrementally, including local-up collision clearance, intent buffering and bounded speed. Validate prediction, replay and server rules from the first implementation.
 - [ ] Add contextual vaulting, then wall kick, then landing roll, one transition at a time. Resolve action precedence, cancellation, and ordinary jump fallback. Compare universal vs specialized moves in traversal tests; do not finalize loadouts yet.
 - [ ] Verify chained runs, jumps, slides, vaults and gravity transitions at 30/60/120 render FPS, with both aim modes, two clients and network shaping. Check animation, server validation, speed caps and no indefinite momentum loop.

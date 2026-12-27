@@ -43,13 +43,18 @@ end}
 local humanoid = {FindFirstChildOfClass=function() return animator end}
 local root = {Parent={FindFirstChild=function() return clips end},GetAttribute=function(self) return self.state end,SetAttribute=function(self,_,state) self.state=state end}
 local function step(speed,wish,grounded,vertical)
-	Animation.step(root,humanoid,{vel=vec(speed,vertical or 0,0),up=vec(0,1,0),grounded=grounded ~= false,rules={Speed=20}},vec(wish,0,0))
+	Animation.step(root,humanoid,{vel=vec(speed,vertical or 0,0),up=vec(0,1,0),grounded=grounded ~= false,rules={Speed=20,SprintBonus=8}},vec(wish,0,0))
 end
 step(2.58,1)
 local run=tracks.r
 assert(root.state=="run" and loads==1 and not tracks.w and run.plays==1 and run.rate==0.4 and run.Looped and run.Priority=="Movement")
 for _,speed in ipairs({5,8,12,14,20,20}) do step(speed,1) end
 assert(run.plays==1 and run.stops==0 and run.rate==1.25 and loads==1)
+for _, speed in ipairs({21, 24, 27, 28, 55}) do
+	step(speed,1)
+	assert(run.rate==math.min(speed/16,1.75) and run.plays==1 and run.stops==0 and loads==1)
+end
+step(20,1)
 -- Engine rollback can replace the active track. Resolve live handle, do not use stale one.
 tracks.r=newTrack(); tracks.r.IsPlaying=true
 step(20,1)

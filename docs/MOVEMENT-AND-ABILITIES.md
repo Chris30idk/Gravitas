@@ -5,6 +5,7 @@
 | Parameter | Accepted V0.2 playground | Proposed hider | Proposed seeker |
 | --- | --- | --- | --- |
 | Ground run | 20 studs/s | 20 | 22 |
+| Full auto sprint (candidate) | Disabled | 28 | 30 (unused preset) |
 | Maximum speed | 106 studs/s | 106 | 112 |
 | Snap cooldown | 0.52s | 5s | 4s |
 | Snap charges | No separate charge system | 1 | 1 |
@@ -26,7 +27,7 @@ The [movement specification](MOVEMENT-ARCHITECTURE.md) owns input priority, mome
 
 | Action | Current prototype | Candidate game mapping |
 | --- | --- | --- |
-| Move | WASD | WASD / left stick / touch stick |
+| Move | WASD, automatic sprint in multiplayer trial | WASD / left stick / touch stick |
 | Aim | Mouse, RMB drag in free aim | Same; controller and touch equivalents |
 | Snap | Q | Q / controller trigger / touch button |
 | Jump | Space | Space; contextual vault/wall kick if equipped and valid |

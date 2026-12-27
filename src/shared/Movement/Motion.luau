@@ -1,6 +1,7 @@
 -- Shared kinematic solver. The runtime adapter owns the clock and presentation.
 local Rules = require(script.Parent.Rules)
 local World = require(script.Parent.World)
+local groundRun = require(script.Parent.GroundRun)
 local Motion = {}
 Motion.__index = Motion
 local Y, ZERO = Vector3.yAxis, Vector3.zero
@@ -93,8 +94,10 @@ function Motion:step(dt, wish)
 	end
 	self.jumpTime = math.max(0, self.jumpTime - dt)
 	local lateral = flat(self.vel, up)
-	if self.grounded then
-		-- Brief slide after fast landings gives a window to chain shifts.
+	if self.grounded and self.rules.SprintBonus > 0 then
+		lateral = groundRun(lateral, wish, dt, self.rules)
+	elseif self.grounded then
+		-- Preserve the playground response for comparison.
 		local accel = if lateral.Magnitude > self.rules.Speed + 1 then self.rules.LandingBrake else self.rules.GroundAcceleration
 		lateral += limit(wish * self.rules.Speed - lateral, accel * dt)
 	elseif wish.Magnitude > 0.01 then
