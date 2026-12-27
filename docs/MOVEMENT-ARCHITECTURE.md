@@ -100,7 +100,12 @@ Trial candidate. A standing ground jump with forward intent and at least
 18 studs/s probes up to 0.36 s ahead of the capsule. A near-square approach,
 a level top on the same solid 1–8.25 studs high and a clear head arc allow
 a height-dependent launch capped at 56 studs/s along personal up. The
-solver preserves tangent velocity and sweeps normally throughout the jump.
+solver sweeps normally throughout the jump. For a close approach, climb
+along the face and restore approach speed at the lip. Holding sprint
+against the face allows a base-speed exit from rest. VaultExit and
+VaultHeight on the predicted root track this until clearance. HeldActions
+stores the four prior action buttons as a bit mask. Release
+forward, reverse, hit a roof or Snap to cancel the assisted exit.
 Failed probes, slide jumps and grace jumps use ordinary jump lift. Moving
 off line after launch can still cause contact. Check the left Low_Block
 lane in SharedChecks and compare both aim modes manually.
@@ -149,7 +154,7 @@ Q sends a short direction pulse sampled from camera-relative movement at press
 time, falling back to camera yaw forward. Controller X and touch Dash share
 the same action. The playground retains Q Snap and right-drag orbit.
 
-- Both peers consume the rising edge once. HeldDash and DashLock live on the
+- Both peers consume the rising edge once. HeldActions and DashLock live on the
   predicted root. Validate a finite bounded direction and project it onto
   personal up's tangent plane. Require standing support and a ready cooldown.
 - A successful snap or pending jump takes priority. Q and C together dash
@@ -212,7 +217,7 @@ or loadouts required to test this move.
   jumping or snapping. A blocked player stays low and can crawl out at
   9 studs/s after the timer expires. A blocked snap spends no recharge.
   Aim and validation use the same prospective standing origin.
-- Each step restores Low, SlideTime, SlideBuffer, SlideLock and HeldSlide
+- Each step restores Low, SlideTime, SlideBuffer, SlideLock and HeldActions
   from the predicted root. Standing height stays constant per life. Both
   peers derive posture, velocity and clearance locally. A small camera dip
   and the HUD read predicted state. The seated animation is temporary.

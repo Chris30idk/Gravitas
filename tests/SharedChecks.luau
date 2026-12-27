@@ -199,7 +199,19 @@ for _, hz in {30, 60, 120} do
 	assert(vault.vel.Y + rules.Gravity/hz > rules.Jump and vault.vel.Z > 27.99, "Missing vault lift or carry")
 	for _ = 2, math.floor(hz * 0.70) do vault:advance(1/hz, forward, true) end
 	assert(vault.grounded and vault.pos.Z > 39 and vault.pos.Y > 11, "Failed to clear Low_Block")
-	for _, b in {approach(23, 12, forward), approach(23, 28, Vector3.zero), approach(29, 28, forward)} do
+	for _, gap in {0, 2, 4, 6} do
+		local close = Motion.new(params, 2.887, Vector3.new(28, 0.25 + 2.887 + rules.Skin, 1), rules)
+		for _ = 1, hz * 2 do
+			close:advance(1/hz, forward, true)
+			if 31 - close.pos.Z <= gap then break end
+		end
+		close.jumpTime = rules.JumpBuffer
+		for _ = 1, hz / 2 do close:advance(1/hz, forward, true) end
+		assert(close.grounded and close.pos.Y > 11 and close.pos.Z > 34
+			and close.vaultExit == Vector3.zero, "Close vault missed the top")
+		if gap > 0 then assert(close.vel.Z > 27, "Close vault lost carry") end
+	end
+	for _, b in {approach(23, 12, forward), approach(23, 28, Vector3.zero)} do
 		assert(math.abs(b.vel.Y + rules.Gravity/hz - rules.Jump) < 0.01, "Expected ordinary jump")
 	end
 end

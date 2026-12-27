@@ -30,6 +30,8 @@ end
 
 local function restore(root, body)
 	body.vel = root:GetAttribute("Velocity")
+	body.vaultExit = root:GetAttribute("VaultExit") or zero
+	body.vaultHeight = root:GetAttribute("VaultHeight") or 0
 	body.up = root:GetAttribute("GravityUp")
 	body.grounded = root:GetAttribute("Supported")
 	body.flight = root:GetAttribute("InFlight")
@@ -50,6 +52,8 @@ end
 local function commit(root, body, facing)
 	root.CFrame = CFrame.lookAlong(body.pos, facing, body.up)
 	root:SetAttribute("Velocity", body.vel)
+	root:SetAttribute("VaultExit", body.vaultExit)
+	root:SetAttribute("VaultHeight", body.vaultHeight)
 	root:SetAttribute("GravityUp", body.up)
 	root:SetAttribute("Supported", body.grounded)
 	root:SetAttribute("InFlight", body.flight)
@@ -91,10 +95,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		root:SetAttribute("LaunchId", 0)
 		root:SetAttribute("LandingId", 0)
 		root:SetAttribute("ImpactSpeed", 0)
-		root:SetAttribute("HeldSnap", false)
-		root:SetAttribute("HeldJump", false)
-		root:SetAttribute("HeldSlide", false)
-		root:SetAttribute("HeldDash", false)
+		root:SetAttribute("HeldActions", 0)
 		root:SetAttribute("FacingTarget", -Vector3.zAxis)
 		local home = spawnPad.Position + Vector3.yAxis * (spawnPad.Size.Y * 0.5 + root:GetAttribute("BodyHeight") + 0.1)
 		commit(root, Motion.new(params, root:GetAttribute("BodyHeight"), home), -Vector3.zAxis)
@@ -110,19 +111,20 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	if wish.Magnitude > 1 then wish = wish.Unit end
 	local point = target:GetState()
 	local snap = point ~= zero
-	if snap and not root:GetAttribute("HeldSnap") and body.cooldown <= body.rules.SnapBuffer then
+	-- Pack the four input edges to stay within the predicted root budget.
+	local SNAP, JUMP, SLIDE, DASH = 1, 2, 4, 8
+	local held = root:GetAttribute("HeldActions") or 0
+	if snap and bit32.band(held, SNAP) == 0 and body.cooldown <= body.rules.SnapBuffer then
 		body:request(World.validate(body, point))
 	end
-	root:SetAttribute("HeldSnap", snap)
 	local jumping = leap:GetState()
-	if jumping and not root:GetAttribute("HeldJump") then body.jumpTime = body.rules.JumpBuffer end
-	root:SetAttribute("HeldJump", jumping)
+	if jumping and bit32.band(held, JUMP) == 0 then body.jumpTime = body.rules.JumpBuffer end
 	local sliding = slide:GetState()
-	if sliding and not root:GetAttribute("HeldSlide") then Slide.request(body) end
-	root:SetAttribute("HeldSlide", sliding)
+	if sliding and bit32.band(held, SLIDE) == 0 then Slide.request(body) end
 	local direction = dashInput:GetState()
-	local dashPressed = direction ~= zero and not root:GetAttribute("HeldDash")
-	root:SetAttribute("HeldDash", direction ~= zero)
+	local dashPressed = direction ~= zero and bit32.band(held, DASH) == 0
+	root:SetAttribute("HeldActions", bit32.bor(snap and SNAP or 0, jumping and JUMP or 0,
+		sliding and SLIDE or 0, direction ~= zero and DASH or 0))
 
 	local oldUp = body.up
 	local facing = root.CFrame.LookVector

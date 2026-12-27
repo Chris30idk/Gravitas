@@ -1,8 +1,14 @@
--- Select a ballistic jump impulse once. Normal movement owns the entire arc.
-local function vaultLift(body, travel, wish, world)
+-- Select a jump impulse and optional lip exit. Motion sweeps the entire path.
+local function vaultLift(body, travel, wish, world, sprint)
 	local rules, up = body.rules, body.up
 	local speed = travel.Magnitude
-	if rules.VaultHeight <= 0 or speed < rules.SlideEntry then return nil end
+	if rules.VaultHeight <= 0 then return nil end
+	local againstFace = speed < rules.SlideEntry
+	if againstFace then
+		if not sprint or wish.Magnitude < 0.7 then return nil end
+		speed = rules.Speed
+		travel = wish.Unit * speed
+	end
 	local forward = travel.Unit
 	if wish:Dot(forward) < 0.7 then return nil end
 
@@ -12,8 +18,9 @@ local function vaultLift(body, travel, wish, world)
 	if not face or face.Normal:Dot(forward) > -0.85 or math.abs(face.Normal:Dot(up)) > 0.1 then
 		return nil
 	end
-	local near = (face.Distance - rules.Radius) / speed
-	if near <= 0 then return nil end
+	local gap = face.Distance - rules.Radius / -face.Normal:Dot(forward)
+	if againstFace and gap > 0.25 then return nil end
+	local near = math.max(gap / speed, 0.001)
 	local depth = face.Distance + rules.Radius
 	local probe = up * (rules.VaultHeight + 0.5)
 	local top = world.ray(body.params, feet + forward * depth + probe, -probe)
@@ -28,7 +35,20 @@ local function vaultLift(body, travel, wish, world)
 	end
 	local far = depth / speed
 	local lift = math.max(requiredLift(near), requiredLift(far))
-	if lift > rules.VaultLift then return nil end
+	if lift > rules.VaultLift then
+		-- At close range climb along the face, then resume the approach
+		-- velocity as the feet clear the lip. Check both legs for headroom.
+		local head = body.pos + up * rules.HeadOffset
+		local clearance = rise + 0.3
+		local climb = up * (clearance + 1)
+		if world.sweep(body.params, head, rules.Radius, climb)
+			or world.sweep(body.params, head + climb, rules.Radius, forward * depth) then
+			return nil
+		end
+		body.vaultExit = travel
+		body.vaultHeight = body.pos:Dot(up) + clearance
+		return rules.VaultLift
+	end
 
 	-- Check headroom along the approach and through the apex.
 	local duration = math.max(far, lift / rules.Gravity)
