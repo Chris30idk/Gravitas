@@ -71,8 +71,8 @@ steering retains speed. Sharp turns cost speed through the change of direction.
 Release brakes at 180 studs/s² and opposing input at 210. Above sprint speed
 plus one stud/s, existing landing braking takes precedence. A blocked player
 cannot accumulate sprint. Carried momentum can return a player to sprint sooner.
-Jump and snap launch reuse the current velocity. Air steering still uses base
-speed for headroom. The run track keeps playing during acceleration. Driven run cadence
+Jump and snap launch reuse the current velocity. The run track keeps
+playing during acceleration. Driven run cadence
 uses 1/8x playback steps up to 1.75x. Physical velocity remains continuous.
 
 In the trial, either Ctrl toggles local aim lock. C requests a slide at the
@@ -93,6 +93,22 @@ untested here. Run SharedChecks in Studio for isolated surface lanes and both
 pair probes for movement regressions. The scripted opening run lasts 0.55 s,
 so verify sustained full speed and observer animation manually with two clients
 at zero shaping and again with delay/loss before accepting sprint tuning.
+
+## Air steering
+
+Trial candidate for jumps and ledge departures. The previous projection
+test blocked a 45° correction at 44 studs/s while a 90° strafe added speed.
+Apply 53 studs/s² along input plus up to 37 studs/s² along its sideways
+component, scaled down below base speed. Limit the result each substep to
+the higher of current tangent speed and base speed. Releasing coasts,
+opposing input brakes and faster entries take a wider line. Playground
+and Snap flight retain the original projection rule.
+
+In a clear Studio lane with 0.4 s of 45° input, a sprint jump turned
+about 32° at 28 studs/s and a fast jump turned about 24° at 44 studs/s.
+SharedChecks covers direction, analog input, braking and speed at 30/60/120
+Hz. GravitasSlidePair checks both clients see the ceiling jump curve.
+Manual feel and route balance are pending.
 
 ## Local movement feedback
 

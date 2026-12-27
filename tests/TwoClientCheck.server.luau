@@ -34,8 +34,16 @@ sync.OnServerEvent:Connect(function(player, event, result, own, peer)
 		local other = if player == pair[1] then pair[2] else pair[1]
 		local root = player.Character.PrimaryPart
 		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
-		if not humanoid or humanoid.AutoRotate or humanoid.EvaluateStateMachine then
+		if not humanoid or humanoid.EvaluateStateMachine or not root.Anchored then
 			finish("FAIL server Humanoid controller still active")
+			return
+		end
+		-- Roblox's input replication can restore AutoRotate on an anchored rig.
+		-- Check the settled pose against the solver after the route's idle tail.
+		local facing, up = root:GetAttribute("FacingTarget"), root:GetAttribute("GravityUp")
+		if not facing or not up or root.CFrame.LookVector:Dot(facing) < 0.999
+			or root.CFrame.UpVector:Dot(up) < 0.999 then
+			finish("FAIL server pose disagrees with movement")
 			return
 		end
 		local here = (own - root.Position).Magnitude

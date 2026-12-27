@@ -2,7 +2,7 @@
 -- All times are in seconds. Distances are in studs.
 local playground = table.freeze({
 	Speed = 20, Jump = 48, Gravity = 122, MaxSpeed = 106,
-	GroundAcceleration = 155, LandingBrake = 68, AirAcceleration = 53,
+	GroundAcceleration = 155, LandingBrake = 68, AirAcceleration = 53, AirSteer = 0,
 	SprintBonus = 0, SprintAcceleration = 14, SprintInput = 0.85,
 	StopBrake = 180, ReverseBrake = 210,
 	DashSpeed = 0, DashCooldown = 1.25, DashCoast = 0.166667,
@@ -22,6 +22,7 @@ local function competitive(speed: number, maxSpeed: number, cooldown: number): R
 	local rules = table.clone(playground)
 	rules.Speed, rules.MaxSpeed, rules.Cooldown = speed, maxSpeed, cooldown
 	rules.SprintBonus = 8
+	rules.AirSteer = 37
 	rules.DashSpeed = 56
 	rules.SlideDuration = 0.60
 	rules.AllowReset = false

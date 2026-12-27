@@ -16,8 +16,10 @@ alone cannot identify animation restarts or prove a correction.
 Removed the paused loop. Idle now stops the previous gait again. The trial
 server disables Humanoid auto-rotation and state evaluation at spawn to
 match the owner. Previously only the client explicitly disabled them.
-Default Animate remains present for idle. The ground solver, input and
-cooldowns are unchanged. Verify idle, respawn and observer motion in Studio.
+Default Animate remains present for idle. Roblox input replication can
+restore AutoRotate during Play. The pair test checks the anchored root,
+disabled Humanoid state evaluation and settled facing and up against the
+solver at route end. Check for visible drift during the turn manually.
 
 During driven runs the adapter rounds only playback rate to 1/8× steps,
 with a 0.875× minimum. It reads Speed on the current track before adjusting

@@ -100,6 +100,10 @@ open ground, tap **C** once, then press **Space** while
 the HUD says **SLIDE**. Earlier jumps retain more speed. Try it again on a
 wall or the ceiling. Controller B and a touch button are experimental.
 
+Once airborne, hold **W+D** to bend a forward jump right, then release
+to coast on the new line. Try the same turn from a sprint and from Q+C
+into Space. A faster takeoff gives you a wider arc. Hold back to brake.
+
 Try a **Snap landing** too. Right-click a distant wall, hold your exit
 direction and tap C just before contact (within 0.12 s). A hard landing
 can send you along the wall at up to 44 studs/s. If you're already moving
@@ -167,8 +171,8 @@ Check both reports for PASS, final error at most 0.1 studs and a clean respawn.
 The test waits 3 s after support before predicting a snap to a temporary
 client-only wall. Use `"GravitasPairEarly"` instead for a 0.5 s startup stress
 test. Use `"GravitasSlidePair"` to extend the normal route with a sprint,
-slide and jump on the ceiling. Both players must see the lowered stance,
-forward momentum and upward jump relative to the ceiling. All three
+slide, jump and diagonal air turn on the ceiling. Both players must see
+the lowered stance, forward momentum, jump and change of heading. All three
 include local/observer run-onset diagnostics. See
 [animation checks and acceptance matrix](docs/ANIMATION-CHECKS.md).
 For individual checks, run

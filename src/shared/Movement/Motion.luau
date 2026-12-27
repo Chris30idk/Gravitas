@@ -16,6 +16,19 @@ local function limit(v, max)
 	return if v.Magnitude > max then v.Unit * max else v
 end
 
+-- Steer ordinary trial jumps even when carry exceeds run speed. Side input
+-- redirects momentum, opposing input brakes and neutral input coasts.
+local function airMove(lateral, wish, dt, rules)
+	local speed = lateral.Magnitude
+	local acceleration = wish * rules.AirAcceleration
+	if speed > 0.01 then
+		local forward = lateral.Unit
+		local side = wish - forward * wish:Dot(forward)
+		acceleration += side * (rules.AirSteer * math.min(1, speed / rules.Speed))
+	end
+	return limit(lateral + acceleration * dt, math.max(speed, rules.Speed))
+end
+
 -- Shortest rotation between support normals. A half-turn has no unique axis.
 function Motion.turn(from, to, right)
 	-- Tiny changes to a nearly opposite normal must not reverse the flip.
@@ -121,6 +134,8 @@ function Motion:step(dt, wish, sprint)
 		-- Preserve the playground response for comparison.
 		local accel = if lateral.Magnitude > self.rules.Speed + 1 then self.rules.LandingBrake else self.rules.GroundAcceleration
 		lateral += limit(wish * self.rules.Speed - lateral, accel * dt)
+	elseif not self.flight and self.rules.AirSteer > 0 and wish.Magnitude > 0.01 then
+		lateral = airMove(lateral, wish, dt, self.rules)
 	elseif wish.Magnitude > 0.01 then
 		local headroom = math.max(0, self.rules.Speed - lateral:Dot(wish.Unit))
 		lateral += wish * math.min(headroom, self.rules.AirAcceleration * dt)

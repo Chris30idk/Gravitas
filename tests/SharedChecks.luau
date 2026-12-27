@@ -152,6 +152,27 @@ for _, lane in ipairs({
 	Slide.request(body)
 	for _ = 1, 3 do body:advance(1/60, wish) end
 	assert(body.grounded and body.low and body.vel:Dot(wish) > 43, "Snap landing during slide recovery")
+	-- At carry speed even a 45-degree input used to have zero air authority.
+	local side = wish:Cross(up)
+	local function steer(input, hz)
+		body:reset(origin + up * (2.887 + runner.Skin))
+		body.up, body.grounded, body.vel = up, true, wish * runner.DashCarry
+		body.jumpTime = runner.JumpBuffer
+		for _ = 1, hz / 5 do body:advance(1/hz, input, true) end
+		assert(not body.grounded and body.vel:Dot(up) > 22, "Jump interrupted")
+		return body.vel - up * body.vel:Dot(up)
+	end
+	for _, hz in {30, 60, 120} do
+		local diagonal = (wish + side).Unit
+		local curved = steer(diagonal, hz)
+		assert(curved:Dot(side) > 8 and curved:Dot(wish) > 41, "Diagonal air steering")
+		assert(math.abs(curved.Magnitude - runner.DashCarry) < 0.01, "Air turn lost carry")
+		local analog = steer(diagonal * 0.5, hz)
+		assert(analog:Dot(side) > 0 and analog:Dot(side) < curved:Dot(side), "Analog air steering")
+		assert(steer(side, hz).Magnitude <= runner.DashCarry + 0.01, "Strafing created speed")
+		assert(steer(-wish, hz):Dot(wish) < 35, "Air brake")
+		assert((steer(Vector3.zero, hz) - wish * runner.DashCarry).Magnitude < 0.01, "Air coast")
+	end
 	body:reset(origin)
 	assert(body.dashLock == 0 and body.vel == Vector3.zero and body.slideLock == 0 and not body.low, "Movement persisted through reset")
 end

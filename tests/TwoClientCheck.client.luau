@@ -44,6 +44,7 @@ repeat task.wait() until own:GetAttribute("Supported")
 -- Isolate steady-state rollback from Studio startup stalls.
 task.wait(sync:GetAttribute("CorrectionWarmup") or 3)
 local corrected, detail = pcall(require, game.ReplicatedStorage.CorrectionCheck)
+corrected = corrected and type(detail) == "string" and detail:find("Prediction corrected in ", 1, true) == 1
 if not corrected then warn(detail) end
 local started, side
 sync.OnClientEvent:Connect(function(at, direction)
@@ -95,7 +96,7 @@ local function onsetReport(name, probe)
 	return string.format("%s onset: gait changes=%d walk frames=%d run frames=%d handle changes=%d phase reversals=%d duplicate frames=%d",
 		name, probe.transitions, probe.walk, probe.run, probe.replacements, probe.rewinds, probe.duplicates)
 end
-local function observeSlide(root, prefix)
+local function observeSlide(root, prefix, direction)
 	if root.CFrame.UpVector.Y > -0.99 then return end
 	local velocity = root:GetAttribute("Velocity")
 	if root:GetAttribute("Low") and root:GetAttribute("SlideTime") > 0 and velocity.Z > 28 then
@@ -103,11 +104,15 @@ local function observeSlide(root, prefix)
 	elseif saw[prefix .. "Slide"] and not root:GetAttribute("Low") and velocity.Y < -15 and velocity.Z > 28 then
 		saw[prefix .. "SlideJump"] = true
 	end
+	if saw[prefix .. "SlideJump"] and not root:GetAttribute("Supported")
+		and velocity.X * direction > 5 and velocity.Z > 25 then
+		saw[prefix .. "AirTurn"] = true
+	end
 end
 local function sample(t)
 	if checkSlide and t >= 10 then
-		observeSlide(own, "own")
-		observeSlide(remote, "remote")
+		observeSlide(own, "own", side)
+		observeSlide(remote, "remote", -side)
 	end
 	if t >= 0 and t < 1.2 then
 		inspectOnset(localProbe)
@@ -134,13 +139,19 @@ local function drive()
 	local t = workspace:GetServerTimeNow() - started
 	local target, move = Vector3.zero, Vector3.zero
 	if t >= 0 and t < 0.55 then move = Vector3.xAxis * side end
-	if t >= 1.5 and t < 1.8 then target = Vector3.new(10*side,20,-70) end
+	-- A longer opening stride puts Step_1 across the left player's old
+	-- sightline to X=-10. Aim through the clear middle of the chamber.
+	if t >= 1.5 and t < 1.8 then target = Vector3.new(-5 * side, 20, -70) end
 	if (t >= 4.6 and t < 4.9) or (t >= 7 and t < 7.3) then
 		target = Vector3.new(10*side,70.25,-30)
 	end
 	local jump = t >= 3.5 and t < 3.8
 	if checkSlide then
-		if t >= 10 and t < 11.4 then move = Vector3.zAxis end
+		if t >= 10 and t < 11.3 then
+			move = Vector3.zAxis
+		elseif t >= 11.3 and t < 11.55 then
+			move = (Vector3.zAxis + Vector3.xAxis * side).Unit
+		end
 		context.Slide.Feed:Fire(t >= 10.9 and t < 11.05)
 		jump = jump or (t >= 11.12 and t < 11.3)
 	end
@@ -159,6 +170,11 @@ local function finished(root)
 	return root:GetAttribute("LaunchId") == 2 and root.CFrame.UpVector.Y < -0.99
 		and math.abs(root.Position.Y - (70.25 - root:GetAttribute("BodyHeight") - 0.035)) < 0.2
 end
+local function finishDetail(root)
+	return string.format("launches=%d upY=%.3f height error=%.3f",
+		root:GetAttribute("LaunchId"), root.CFrame.UpVector.Y,
+		root.Position.Y - (70.25 - root:GetAttribute("BodyHeight") - 0.035))
+end
 saw.self = finished(own)
 saw.ceiling = finished(remote)
 saw.predicted = Run:GetPredictionStatus(own) == Enum.PredictionStatus.Predicted
@@ -168,7 +184,7 @@ for _, key in {"correction","run","wall","jump","cooldown","runClip","ownRunClip
 	if not saw[key] then table.insert(missing,key) end
 end
 if checkSlide then
-	for _, key in {"ownSlide","ownSlideJump","remoteSlide","remoteSlideJump"} do
+	for _, key in {"ownSlide","ownSlideJump","ownAirTurn","remoteSlide","remoteSlideJump","remoteAirTurn"} do
 		if not saw[key] then table.insert(missing,key) end
 	end
 end
@@ -176,6 +192,8 @@ local result = if #missing == 0 then "PASS" else "MISS " .. table.concat(missing
 label.Text = string.format("%s watching %s  %s\nSelf %s\nPeer %s  Peak ping %.0f ms",
 	player.Name, other.Name, result, tostring(own.Position), tostring(remote.Position), peakPing)
 label.Text ..= "  " .. tostring(detail)
+if not saw.self then label.Text ..= "\nSelf " .. finishDetail(own) end
+if not saw.ceiling then label.Text ..= "\nPeer " .. finishDetail(remote) end
 label.Text ..= "\n" .. onsetReport("Local", localProbe) .. "\n" .. onsetReport("Remote", remoteProbe)
 print(label.Text)
 sync:FireServer("route", label.Text, own.Position, remote.Position)

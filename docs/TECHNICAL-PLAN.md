@@ -53,6 +53,24 @@ See [local Git instructions](../README.md#local-checkpoint). Aftman pins Rojo. C
 
 ## Test matrix
 
+### Air steering candidate on movement-sprint
+
+- Studio SharedChecks passed. The scripted opening Snap now aims through
+  the middle lane. From X=-13 through -17 the old left ray hit Step_1.
+  Server checks compare settled heading and up to the solver, since Roblox
+  can restore AutoRotate even on a stationary anchored rig.
+- With 50 ms delay, 10 ms jitter and 0.5% loss each way, all three pair
+  routes passed with 0.000 studs final error and clean respawns. Normal
+  and slide corrections took 133–199 ms. Remote onset probes counted
+  1–2 phase reversals, with no duplicate frames. Check motion visually.
+- Prediction remains open. An initial early baseline attempt missed correction.
+  The final early route passed with 67/733 ms baseline and 199/667 ms
+  shaped corrections. A standard baseline client also missed the predicted
+  launch with a 68 ms render gap. The unchanged retry passed at 66/67 ms.
+  The baseline slide route passed at 66/68 ms. The render probe
+  cannot distinguish a missed input from rollback between samples. Keep
+  the 1.5 s threshold and check simulation timing alongside render timing.
+
 ### Studio pair observations, 2026-12-26
 
 - Baseline (zero shaping) reached 2 and 3 ms peak ping. Under 50 ms delay, 10 ms jitter and 0.5% configured loss each way, both clients peaked at 112 ms. Both runs passed observed movement, clips, cooldown, final position agreement (0.000 studs reported) and replacement of one character.
