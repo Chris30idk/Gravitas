@@ -88,21 +88,42 @@ for _, lane in ipairs({
 	body.up, body.grounded, body.vel = up, true, wish * 28
 	Slide.request(body)
 	body:advance(1/60, wish)
-	assert(body.low and body.slideTime > 0 and body.vel:Dot(wish) > 32, "Slide entry")
+	assert(body.low and body.slideTime > 0 and body.vel:Dot(wish) > 36, "Slide entry")
 	assert(math.abs((body.pos-origin):Dot(up) - runner.SlideHeight - runner.Skin) < 0.05, "Feet moved")
 	body.jumpTime = runner.JumpBuffer
 	body:advance(1/60, wish)
-	assert(not body.low and not body.grounded and body.vel:Dot(up) > 44 and body.vel:Dot(wish) > 32, "Slide jump")
+	assert(not body.low and not body.grounded and body.vel:Dot(up) > 44 and body.vel:Dot(wish) > 36, "Slide jump")
 	Slide.request(body)
 	assert(body.slideBuffer == 0 and body.slideLock > 0, "Slide re-entry")
 	assert(not dash(body, wish), "Air dash")
 	body:reset(origin + up * (2.887 + runner.Skin))
 	body.up, body.grounded = up, true
 	assert(dash(body, wish) and body.vel:Dot(wish) == runner.DashSpeed, "Dash heading")
-	for _ = 1, 12 do body:advance(1/60, wish, true) end
-	assert(body.grounded and body.vel:Dot(wish) > 28 and not dash(body, wish), "Dash recovery")
+	for _ = 1, 9 do body:advance(1/60, Vector3.zero) end
+	assert(math.abs(body.vel:Dot(wish) - 44) < 0.05, "Dash lost speed during burst")
+	for _ = 1, 3 do body:advance(1/60, wish, true) end
+	local speed = body.vel:Dot(wish)
+	assert(body.grounded and speed > 40 and speed < 44 and not dash(body, wish), "Dash recovery")
 	for _ = 1, 63 do body:advance(1/60, Vector3.zero) end
 	assert(dash(body, -wish), "Dash recharge")
+	body:advance(1/60, -wish)
+	Slide.request(body)
+	for _ = 1, 12 do body:advance(1/60, -wish) end
+	assert(body.low and body.vel:Dot(-wish) > 41 and body.vel.Magnitude < 44, "Dash slide carry")
+	-- Catch an incoming Snap in the last few ticks. An ordinary fall gives no redirect.
+	for _, flight in ipairs({false, true}) do
+		body:reset(origin + up * (2.887 + runner.Skin + 2))
+		body.up, body.vel, body.flight = up, -up * 92, flight
+		Slide.request(body)
+		for _ = 1, 3 do body:advance(1/60, wish) end
+		assert(body.grounded and body.low == flight, "Snap slide eligibility")
+		if flight then
+			assert(body.vel:Dot(wish) > 43 and body.vel.Magnitude <= 44.01, "Snap slide speed")
+			body.jumpTime = runner.JumpBuffer
+			body:advance(1/60, wish)
+			assert(not body.low and body.vel:Dot(wish) > 43 and body.vel:Dot(up) > 44, "Redirect jump")
+		end
+	end
 	body:reset(origin)
 	assert(body.dashLock == 0 and body.vel == Vector3.zero and body.slideLock == 0 and not body.low, "Movement persisted through reset")
 end

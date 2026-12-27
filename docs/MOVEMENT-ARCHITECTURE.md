@@ -9,12 +9,12 @@ A beginner can run, jump and snap in third person. A skilled player can turn a c
 | Reference | Design principle | Gravitas application |
 | --- | --- | --- |
 | Parkour Reborn | Context and approach speed matter | Later, use local up, obstacle clearance and incoming speed to choose a vault or jump. |
-| Portal 2 | Falling speed can become traversal speed | Preserve useful velocity across planes. Test a capped landing redirect later. |
+| Portal 2 | Falling speed can become traversal speed | Time C before a Snap landing to redirect some closing speed along the new surface. |
 | Titanfall 2 | Chain movement without pauses | Keep tangential speed through transitions and allow a short input buffer. |
 | Untitled Tag Game | A chase should be easy to read and control | Few buttons, clear landing and recharge cues, optional aim lock. |
 | ULTRAKILL | Selective explosive impacts | Defer rebounds and slams until they have a cost and an interception window. |
 
-Use original mechanics, animations, maps and feedback. Treat the last column as design goals, with new moves deferred.
+Use original mechanics, animations, maps and feedback. The trial tests a subset of these goals. See the roadmap for verification status.
 
 ## One simulation owns movement
 
@@ -107,9 +107,10 @@ the same action. The playground retains Q Snap and right-drag orbit.
   personal up's tangent plane. Require standing support and a ready cooldown.
 - A successful snap, pending jump or buffered slide takes priority. Rejected
   dashes spend nothing and never queue for landing. No midair dash.
-- Set tangent speed to 44 studs/s and keep the normal component. Existing
-  braking, capsule sweeps and speed limits apply from the first substep.
-  A jump on a later tick can carry speed. Gravity Snap retains its existing
+- Set tangent speed to 44 studs/s and keep the normal component. For the
+  first 0.15 s of DashLock, skip ground steering and braking while standing
+  above sprint speed. Capsule sweeps still stop the burst. No impulse repeats.
+  A slide or jump on a later tick can carry speed. Gravity Snap retains its existing
   carry and recharge. The independent dash lock lasts 1.25 s.
 - Reuse locomotion tracks, boot trails and a short camera FOV increase.
   The HUD countdown reads predicted state. No invulnerability or new clip.
@@ -127,14 +128,24 @@ Trial candidate on `movement-sprint`. The playground sets SlideDuration to
 zero. The multiplayer presets use the same parameters. There are no roles
 or loadouts required to test this move.
 
-- A Slide input edge buffers for 120 ms. Support and at least 18 studs/s
-  of actual tangent speed are required. Holding the button cannot retrigger.
-  The next slide is locked for 1.15 s from entry, including after a jump.
-- Add up to 5 studs/s in the direction of travel, stopping the bonus at 33.
-  Faster incoming carry gets no boost and uses landing drag. The existing
-  global speed limit still applies. Direction changes spend steering authority
-  without adding speed. Drag is 15 studs/s², with extra braking against input.
+- A Slide press buffers for 120 ms. Holding cannot retrigger. The lock
+  lasts 1.15 s from entry, including after a jump.
+- At 18 studs/s or more along a surface, add up to 9 studs/s along travel
+  with a boost cap of 37. Faster entries keep their speed. Drag is 14
+  studs/s² through 44, with stronger braking above 44 or against input.
   Exit after 0.60 s, below 9 studs/s or when support is lost.
+- On first supported contact during Snap flight, a pending slide can use
+  half the incoming speed along gravity, capped at 44. Compare this with
+  the ordinary slide entry and take the higher speed once. Keep the travel
+  heading. Below 18 tangent speed, require a projected movement direction
+  and a redirect of at least 18. An ordinary fall cannot trigger this bonus.
+  The existing flight flag, input buffer and collision result determine
+  eligibility on both peers. No new replicated state or input.
+- Flat-ground comparison against f084eab in a planar mock, starting at 28
+  and holding forward sprint for one second (60 Hz). Dash went from 29.82
+  to 32.22 studs, slide from 27.71 to 30.85, and Q then C eight ticks later
+  from 29.37 to 37.57. Retest with two players. Check whether repeating
+  Q + C on cooldown dominates route choices, especially with a jump.
 - A valid snap clears slide and jump intents. Jump beats a simultaneous
   slide request. A jump during a slide restores standing height and applies
   the normal 48 studs/s jump while retaining current tangent momentum.

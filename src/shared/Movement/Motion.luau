@@ -94,6 +94,7 @@ end
 function Motion:step(dt, wish, sprint)
 	local up = self.up
 	self.cooldown = math.max(0, self.cooldown - dt)
+	local coasting = self.dashLock > self.rules.DashCooldown - self.rules.DashCoast + 1e-6
 	if self.dashLock > 0 then
 		self.dashLock -= dt
 		if self.dashLock < 1e-6 then self.dashLock = 0 end
@@ -109,7 +110,10 @@ function Motion:step(dt, wish, sprint)
 	if self.grounded and self.low then
 		lateral = Slide.advance(self, lateral, wish, dt)
 	elseif self.grounded and self.rules.SprintBonus > 0 then
-		lateral = groundRun(lateral, wish, dt, self.rules, sprint)
+		-- Commit briefly to the dash direction. Never reapply speed lost to a wall.
+		if not coasting or lateral.Magnitude <= self.rules.Speed + self.rules.SprintBonus then
+			lateral = groundRun(lateral, wish, dt, self.rules, sprint)
+		end
 	elseif self.grounded then
 		-- Preserve the playground response for comparison.
 		local accel = if lateral.Magnitude > self.rules.Speed + 1 then self.rules.LandingBrake else self.rules.GroundAcceleration
@@ -170,11 +174,13 @@ function Motion:step(dt, wish, sprint)
 			end
 		end
 	end
-	if supported and not self.grounded then
+	local landed = supported and not self.grounded
+	self.grounded = supported
+	if landed then
 		self.impact = math.max(self.impact, incoming)
+		if self.flight and self.slideBuffer > 0 then Slide.enter(self, incoming, wish) end
 		self.flight = false
 	end
-	self.grounded = supported
 end
 
 function Motion:advance(dt, wish, sprint)

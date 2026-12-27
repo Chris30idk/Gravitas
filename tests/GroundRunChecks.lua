@@ -129,9 +129,9 @@ for _,up in ipairs({y,y*(-1),x,z,vec(0.6,0.8,0)}) do
 	Slide.prepare(b,1/120,world)
 	assert(b.low and b.slideTime>0 and b.slideBuffer==0)
 	near(b.pos:Dot(up),rules.SlideHeight)
-	near(b.vel.Magnitude,33)
+	near(b.vel.Magnitude,37)
 	local turned=Slide.advance(b,b.vel,forward:Cross(up),1/60)
-	assert(turned.Magnitude<33 and turned:Dot(forward)>32)
+	assert(turned.Magnitude<37 and turned:Dot(forward)>36)
 	near(turned:Dot(up),0)
 	blocked=true
 	b.jumpTime=0.1
@@ -153,7 +153,7 @@ for _,speed in ipairs({0,17,18,28,32,55}) do
 	Slide.request(b)
 	Slide.prepare(b,1/120,world)
 	assert(b.low==(speed>=18))
-	near(b.vel.Magnitude,speed<18 and speed or math.max(speed,math.min(speed+5,33)))
+	near(b.vel.Magnitude,speed<18 and speed or math.max(speed,math.min(speed+9,37)))
 end
 local b=runner(y,x,28)
 b.grounded=false
@@ -166,6 +166,37 @@ Slide.request(b)
 b.jumpTime=0.14
 Slide.prepare(b,1/120,world)
 assert(not b.low and b.slideBuffer==0)
+-- A slide should save distance against sprint and carry a dash through a jump.
+local function coast(speed)
+	local b=runner(y,x,speed)
+	Slide.request(b)
+	local distance=0
+	for i=1,72 do
+		Slide.prepare(b,1/120,world)
+		assert(b.low)
+		b.vel=Slide.advance(b,b.vel,x,1/120)
+		distance=distance+b.vel.x/120
+	end
+	return distance,b.vel.x
+end
+local distance,exit=coast(28)
+assert(distance>28*0.6+2.5 and exit>=28)
+local fastDistance,fastExit=coast(44)
+assert(fastDistance>distance+4 and fastExit>35 and fastExit<44)
+for _,case in ipairs({
+	-- speed, incoming, input, expected exit along x
+	{0,100,x,44}, {0,60,x,30}, {0,32,x,0}, {0,100,zero,0},
+	{0,100,y,0}, {28,60,z,37}, {28,80,z,40}, {55,100,z,55},
+}) do
+	local b=runner(y,x,case[1])
+	Slide.request(b)
+	assert(Slide.enter(b,case[2],case[3])==(case[4]>0))
+	near(b.vel.x,case[4])
+	near(b.vel.y,0)
+	near(b.vel.z,0)
+	assert(not Slide.enter(b,case[2],case[3]))
+end
+print("PASS slide range, dash carry and bounded landing redirects")
 print("PASS slide entry, early/expired buffers, steering, lockout, momentum, blocked clearance and jump priority")
 
 local dash = dofile("src/shared/Movement/Dash.luau")

@@ -32,6 +32,36 @@ function Slide.stand(body)
 	body.slideTime = 0
 end
 
+-- Only a buffered slide on first Snap contact can redirect closing speed.
+-- Take the best available speed once. A hard landing never stacks with boost.
+function Slide.enter(body, incoming, wish)
+	local rules = body.rules
+	if not body.grounded or body.low or body.slideLock > 0 or body.slideBuffer <= 0 or body.jumpTime > 0 then
+		return false
+	end
+	local up = body.up
+	local tangent = body.vel - up * body.vel:Dot(up)
+	local speed = tangent.Magnitude
+	local redirect = math.min((incoming or 0) * rules.SlideRedirect, rules.SlideCarryCap)
+	local heading = tangent
+	local entry = speed
+	if speed >= rules.SlideEntry then
+		entry = speed + math.clamp(rules.SlideCap - speed, 0, rules.SlideBoost)
+	elseif redirect >= rules.SlideEntry and wish then
+		-- Head-on Snap. Require steering input to choose the exit direction.
+		heading = wish - up * wish:Dot(up)
+		if heading.Magnitude < 0.05 then return false end
+	else
+		return false
+	end
+	body.vel = heading.Unit * math.max(entry, redirect) + up * body.vel:Dot(up)
+	body.slideBuffer = 0
+	body.slideTime, body.slideLock = rules.SlideDuration, rules.SlideLock
+	body.pos = body.pos - up * (body.standHeight - rules.SlideHeight)
+	Slide.restoreHeight(body, true)
+	return true
+end
+
 function Slide.prepare(body, dt, world)
 	local rules = body.rules
 	body.slideLock = math.max(0, body.slideLock - dt)
@@ -43,20 +73,8 @@ function Slide.prepare(body, dt, world)
 		if (body.slideTime <= 0 or body.jumpTime > 0) and Slide.canStand(body, world) then
 			Slide.stand(body)
 		end
-	elseif body.slideBuffer > 0 then
-		local tangent = body.vel - body.up * body.vel:Dot(body.up)
-		local speed = tangent.Magnitude
-		if body.grounded and body.slideLock <= 0 and speed >= rules.SlideEntry then
-			body.slideBuffer = 0
-			body.slideTime, body.slideLock = rules.SlideDuration, rules.SlideLock
-			body.pos = body.pos - body.up * (body.standHeight - rules.SlideHeight)
-			Slide.restoreHeight(body, true)
-			-- Never stack the entry impulse above the cap or erase snap carry.
-			local bonus = math.clamp(rules.SlideCap - speed, 0, rules.SlideBoost)
-			body.vel = body.vel + tangent.Unit * bonus
-		else
-			body.slideBuffer = math.max(0, body.slideBuffer - dt)
-		end
+	elseif body.slideBuffer > 0 and not Slide.enter(body) then
+		body.slideBuffer = math.max(0, body.slideBuffer - dt)
 	end
 end
 
@@ -73,7 +91,7 @@ function Slide.advance(body, lateral, wish, dt)
 	local along = direction:Dot(wish)
 	local steer = wish - direction * along
 	local drag = rules.SlideDrag + math.max(0, -along) * rules.StopBrake
-	if lateral.Magnitude > rules.SlideCap then drag = math.max(drag, rules.LandingBrake) end
+	if lateral.Magnitude > rules.SlideCarryCap + 1e-4 then drag = math.max(drag, rules.LandingBrake) end
 	local speed = math.max(0, lateral.Magnitude - drag * dt)
 	return (direction + steer * (rules.SlideSteer * dt)).Unit * speed
 end

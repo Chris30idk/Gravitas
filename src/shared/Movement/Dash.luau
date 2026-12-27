@@ -1,4 +1,4 @@
--- One grounded impulse. Normal braking and capsule sweeps handle the entire path.
+-- One grounded impulse. The solver sweeps the burst and its recovery.
 local function dash(body, direction)
 	local rules = body.rules
 	if rules.DashSpeed <= 0 or body.dashLock > 0 or not body.grounded or body.low then return false end
