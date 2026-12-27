@@ -36,6 +36,7 @@ end
 
 function Motion:reset(position)
 	Slide.restoreHeight(self, false)
+	self.dashLock = 0
 	self.slideTime, self.slideBuffer, self.slideLock = 0, 0, 0
 	self.pos, self.vel, self.up = position, ZERO, Y
 	self.grounded, self.cooldown, self.grace = false, 0, 0
@@ -93,6 +94,10 @@ end
 function Motion:step(dt, wish, sprint)
 	local up = self.up
 	self.cooldown = math.max(0, self.cooldown - dt)
+	if self.dashLock > 0 then
+		self.dashLock -= dt
+		if self.dashLock < 1e-6 then self.dashLock = 0 end
+	end
 	self.grace = if self.grounded then self.rules.Grace else math.max(0, self.grace - dt)
 	if self.rules.SlideDuration > 0 then Slide.prepare(self, dt, World) end
 	if not self.low and self.jumpTime > 0 and self.grace > 0 then

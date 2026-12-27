@@ -116,7 +116,7 @@ local world = {sweep=function(_,origin,radius,delta)
 end}
 local function runner(up,forward,speed)
 	return {rules=rules,standHeight=3,height=3,up=up,grounded=true,pos=up*3,
-		vel=forward*speed,jumpTime=0,slideTime=0,slideLock=0,slideBuffer=0,low=false}
+		vel=forward*speed,dashLock=0,jumpTime=0,slideTime=0,slideLock=0,slideBuffer=0,low=false}
 end
 for _,up in ipairs({y,y*(-1),x,z,vec(0.6,0.8,0)}) do
 	local forward=up==z and y or z
@@ -167,3 +167,27 @@ b.jumpTime=0.14
 Slide.prepare(b,1/120,world)
 assert(not b.low and b.slideBuffer==0)
 print("PASS slide entry, early/expired buffers, steering, lockout, momentum, blocked clearance and jump priority")
+
+local dash = dofile("src/shared/Movement/Dash.luau")
+assert(rules.DashSpeed==44 and rules.DashCooldown==1.25)
+for _,up in ipairs({x,y,z,x*(-1),y*(-1),z*(-1),vec(0.6,0.8,0)}) do
+	local forward = math.abs(up:Dot(z))<0.9 and z or x
+	local b = runner(up,forward,28)
+	for _,bad in ipairs({zero,up,forward*2,vec(0/0,0,0),vec(math.huge,0,0)}) do
+		assert(not dash(b,bad) and b.dashLock==0)
+		near(b.vel:Dot(forward),28)
+	end
+	for key,value in pairs({low=true,grounded=false,jumpTime=0.1,slideBuffer=0.1}) do
+		local old = b[key]
+		b[key]=value
+		assert(not dash(b,forward) and b.dashLock==0)
+		b[key]=old
+	end
+	local diagonal = (forward+forward:Cross(up)).Unit
+	assert(dash(b,(diagonal+up).Unit))
+	near(b.vel:Dot(up),0)
+	near(b.vel:Dot(diagonal),44)
+	assert(b.dashLock==1.25 and not dash(b,forward))
+	near(run(b.vel,diagonal,0.4,60,true).Magnitude,28)
+end
+print("PASS dash heading, projection, cooldown, invalid vectors, action conflicts and sprint recovery")

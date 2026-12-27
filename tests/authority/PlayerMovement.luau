@@ -5,6 +5,7 @@ local Motion = require(movement.Motion)
 local Rules = require(movement.Rules)
 local World = require(movement.World)
 local Slide = require(movement.Slide)
+local dash = require(movement.Dash)
 local TrialAnimation = require(script.Parent.TrialAnimation)
 local turnFacing = require(script.Parent.TurnFacing)
 local zero = Vector3.zero
@@ -33,6 +34,7 @@ local function restore(root, body)
 	body.grounded = root:GetAttribute("Supported")
 	body.flight = root:GetAttribute("InFlight")
 	body.cooldown = root:GetAttribute("Recharge")
+	body.dashLock = root:GetAttribute("DashLock")
 	body.jumpTime = root:GetAttribute("JumpTime")
 	body.grace = root:GetAttribute("Grace")
 	Slide.restoreHeight(body, root:GetAttribute("Low"))
@@ -52,6 +54,7 @@ local function commit(root, body, facing)
 	root:SetAttribute("Supported", body.grounded)
 	root:SetAttribute("InFlight", body.flight)
 	root:SetAttribute("Recharge", body.cooldown)
+	root:SetAttribute("DashLock", body.dashLock)
 	root:SetAttribute("JumpTime", body.jumpTime)
 	root:SetAttribute("Grace", body.grace)
 	root:SetAttribute("Low", body.low)
@@ -70,7 +73,8 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	local leap = context:FindFirstChild("Leap")
 	local slide = context:FindFirstChild("Slide")
 	local sprint = context:FindFirstChild("Sprint")
-	if not travel or not target or not leap or not slide or not sprint then return end
+	local dashInput = context:FindFirstChild("Dash")
+	if not travel or not target or not leap or not slide or not sprint or not dashInput then return end
 	local role = root:GetAttribute("TrialRole")
 	if not role then
 		if Run:IsClient() then return end
@@ -90,6 +94,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		root:SetAttribute("HeldSnap", false)
 		root:SetAttribute("HeldJump", false)
 		root:SetAttribute("HeldSlide", false)
+		root:SetAttribute("HeldDash", false)
 		root:SetAttribute("FacingTarget", -Vector3.zAxis)
 		local home = spawnPad.Position + Vector3.yAxis * (spawnPad.Size.Y * 0.5 + root:GetAttribute("BodyHeight") + 0.1)
 		commit(root, Motion.new(params, root:GetAttribute("BodyHeight"), home), -Vector3.zAxis)
@@ -115,6 +120,9 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	local sliding = slide:GetState()
 	if sliding and not root:GetAttribute("HeldSlide") then Slide.request(body) end
 	root:SetAttribute("HeldSlide", sliding)
+	local direction = dashInput:GetState()
+	local dashPressed = direction ~= zero and not root:GetAttribute("HeldDash")
+	root:SetAttribute("HeldDash", direction ~= zero)
 
 	local oldUp = body.up
 	local facing = root.CFrame.LookVector
@@ -126,6 +134,8 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		targetFacing = turn:VectorToWorldSpace(targetFacing)
 		wish = turn:VectorToWorldSpace(wish)
 		root:SetAttribute("LaunchId", root:GetAttribute("LaunchId") + 1)
+	elseif dashPressed and dash(body, direction) then
+		targetFacing = (body.vel - body.up * body.vel:Dot(body.up)).Unit
 	end
 	body:advance(dt, wish, sprint:GetState() == true)
 	if body.impact > 18 then

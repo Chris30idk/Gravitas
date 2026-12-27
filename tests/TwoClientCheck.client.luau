@@ -188,6 +188,7 @@ repeat
 	fresh = readyRoot(replaced)
 until fresh and fresh ~= previous and fresh:GetAttribute("Supported")
 	and fresh:GetAttribute("LaunchId") == 0 and fresh:GetAttribute("Recharge") == 0
+	and fresh:GetAttribute("DashLock") == 0 and fresh:GetAttribute("HeldDash") == false
 	and fresh:GetAttribute("Low") == false and fresh:GetAttribute("SlideTime") == 0
 	and fresh:GetAttribute("SlideLock") == 0 and fresh:GetAttribute("SlideBuffer") == 0
 	and fresh:GetAttribute("GravityUp") == Vector3.yAxis

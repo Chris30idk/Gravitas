@@ -5,6 +5,7 @@ local playground = table.freeze({
 	GroundAcceleration = 155, LandingBrake = 68, AirAcceleration = 53,
 	SprintBonus = 0, SprintAcceleration = 14, SprintInput = 0.85,
 	StopBrake = 180, ReverseBrake = 210,
+	DashSpeed = 0, DashCooldown = 1.25,
 	HeadOffset = 0.9, SlideHeight = 1.6, SlideEntry = 18, SlideExit = 9,
 	SlideDuration = 0, SlideLock = 1.15, SlideBuffer = 0.12,
 	SlideBoost = 5, SlideCap = 33, SlideDrag = 15, SlideSteer = 1.6, CrawlSpeed = 9,
@@ -19,6 +20,7 @@ local function competitive(speed: number, maxSpeed: number, cooldown: number): R
 	local rules = table.clone(playground)
 	rules.Speed, rules.MaxSpeed, rules.Cooldown = speed, maxSpeed, cooldown
 	rules.SprintBonus = 8
+	rules.DashSpeed = 44
 	rules.SlideDuration = 0.60
 	rules.AllowReset = false
 	return table.freeze(rules)

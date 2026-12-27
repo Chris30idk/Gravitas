@@ -65,6 +65,7 @@ local function run(character, root, humanoid)
 	if locomotion then connect(Run.PreSimulation, function() locomotion:pose() end) end
 	local inputDelta, stick = Vector2.zero, Vector2.zero
 	local mouseDelta = Vector2.zero
+	local orbitButton = trial and Enum.UserInputType.MouseButton1 or Enum.UserInputType.MouseButton2
 	local windowFocused = true
 	local walkStick, walkTouch, touchStart = Vector2.zero, nil, nil
 	local function movement()
@@ -79,6 +80,11 @@ local function run(character, root, humanoid)
 		-- Analog movement keeps its existing progressive sprint at full tilt.
 		return Vector3.new(walkStick.X, 0, -walkStick.Y), walkStick.Magnitude > 0
 	end
+	local function worldWish(move)
+		local wish = yaw.RightVector * move.X - yaw.LookVector * move.Z
+		if wish.Magnitude > 1 then return wish.Unit end
+		return wish
+	end
 	local pulse, kick, fov = 0, 0, previous.fov
 	local current, alive = nil, true
 	local function blocked()
@@ -87,7 +93,7 @@ local function run(character, root, humanoid)
 	local function desiredMouseBehavior()
 		if blocked() then return Enum.MouseBehavior.Default end
 		if locked then return Enum.MouseBehavior.LockCenter end
-		if Input:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+		if Input:IsMouseButtonPressed(orbitButton) then
 			return Enum.MouseBehavior.LockCurrentPosition
 		end
 		return Enum.MouseBehavior.Default
@@ -111,7 +117,7 @@ local function run(character, root, humanoid)
 	end)
 	connect(Input.InputChanged, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseMovement
-			and not blocked() and (locked or Input:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)) then
+			and not blocked() and (locked or Input:IsMouseButtonPressed(orbitButton)) then
 			mouseDelta += Vector2.new(input.Delta.X, input.Delta.Y)
 		end
 	end)
@@ -150,18 +156,26 @@ local function run(character, root, humanoid)
 		if state == Enum.UserInputState.Begin then
 			if name == "Snap" then
 				if trial then trial:snap(current) else body:request(current) end
+			elseif name == "GravitasDash" and trial then
+				local move = movement()
+				local wish = worldWish(move)
+				trial:dash(wish.Magnitude > 0.05 and wish.Unit or yaw.LookVector)
 			elseif name == "GravitasSlide" and trial then
 				trial:slide()
 			elseif name == "Home" and not trial and body.rules.AllowReset then reset() end
 		end
 		return Enum.ContextActionResult.Sink
 	end
-	Actions:BindAction("Snap", action, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonR2)
 	if trial then
+		Actions:BindActionAtPriority("Snap", action, true, priority, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonR2)
+		Actions:BindAction("GravitasDash", action, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonX)
+		Actions:SetTitle("GravitasDash", "Dash")
+		Actions:SetPosition("GravitasDash", UDim2.new(1, -225, 1, -125))
 		Actions:BindAction("GravitasSlide", action, true, Enum.KeyCode.C, Enum.KeyCode.ButtonB)
 		Actions:SetTitle("GravitasSlide", "Slide")
 		Actions:SetPosition("GravitasSlide", UDim2.new(1, -165, 1, -95))
 	else
+		Actions:BindAction("Snap", action, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonR2)
 		Actions:BindAction("Home", action, true, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
 		Actions:SetTitle("Home", "Reset")
 		Actions:SetPosition("Home", UDim2.new(1, -85, 0, 24))
@@ -174,12 +188,12 @@ local function run(character, root, humanoid)
 	end
 	connect(Input.JumpRequest, jump)
 	connect(Input.InputBegan, function(key, used)
-		if key.UserInputType == Enum.UserInputType.MouseButton2 then applyMouseBehavior() end
+		if key.UserInputType == orbitButton then applyMouseBehavior() end
 		if used or blocked() then return end
 		if key.KeyCode == Enum.KeyCode.Space or key.KeyCode == Enum.KeyCode.ButtonA then jump() end
 	end)
 	connect(Input.InputEnded, function(key)
-		if key.UserInputType == Enum.UserInputType.MouseButton2 then applyMouseBehavior() end
+		if key.UserInputType == orbitButton then applyMouseBehavior() end
 	end)
 	connect(Input.TouchStarted, function(input)
 		local size = workspace.CurrentCamera.ViewportSize
@@ -234,7 +248,7 @@ local function run(character, root, humanoid)
 		cam.CameraType = Enum.CameraType.Scriptable
 		local paused = blocked()
 		local cursorAim = Input.MouseEnabled and not locked
-		local orbit = cursorAim and Input:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+		local orbit = cursorAim and Input:IsMouseButtonPressed(orbitButton)
 		local mouse = Vector2.zero
 		if not paused and (locked or orbit) then
 			-- Prefer event deltas. Use the frame delta on clients that
@@ -271,8 +285,7 @@ local function run(character, root, humanoid)
 		end
 		local move, sprint = ZERO, false
 		if not paused then move, sprint = movement() end
-		local wish = yaw.RightVector * move.X - yaw.LookVector * move.Z
-		if wish.Magnitude > 1 then wish = wish.Unit end
+		local wish = worldWish(move)
 		if trial then trial:send(wish, paused, sprint) else body:advance(dt, wish) end
 		if locomotion then locomotion:update(body, tangent(body.pos - before, body.up).Magnitude, dt) end
 		if not trial and (body.pos - spawnPad.Position).Magnitude > 165 then reset() end
@@ -307,6 +320,10 @@ local function run(character, root, humanoid)
 		cam.CFrame = view + focus + back * boom
 		cam.Focus = CFrame.new(focus)
 		local widen = math.clamp((body.vel.Magnitude - 25) / 16, 0, 4) + pulse * 1.5
+		if trial and body.dashLock > 0 and travel.Magnitude > 30 then
+			local elapsed = body.rules.DashCooldown - body.dashLock
+			widen += 3 * math.clamp(1 - elapsed / 0.2, 0, 1)
+		end
 		fov += (previous.fov + widen - fov) * (1 - math.exp(-10 * dt))
 		cam.FieldOfView = fov
 		pulse *= math.exp(-8 * dt)
@@ -322,6 +339,7 @@ local function run(character, root, humanoid)
 		Run:UnbindFromRenderStep("Gravitas.Camera")
 		Actions:UnbindAction("Snap")
 		if trial then
+			Actions:UnbindAction("GravitasDash")
 			Actions:UnbindAction("GravitasSlide")
 			Actions:UnbindAction("GravitasSprint")
 		end

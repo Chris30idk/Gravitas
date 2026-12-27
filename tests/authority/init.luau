@@ -10,10 +10,11 @@ local function createContext(player)
 	if player:FindFirstChild(contextName) then return end
 	local context = Instance.new("InputContext")
 	context.Name = contextName
-	for _, name in {"Travel", "Target", "Leap", "Slide", "Sprint"} do
+	for _, name in {"Travel", "Target", "Dash", "Leap", "Slide", "Sprint"} do
 		local action = Instance.new("InputAction")
 		action.Name = name
-		action.Type = if name == "Travel" or name == "Target" then Enum.InputActionType.Direction3D else Enum.InputActionType.Bool
+		local vector = name == "Travel" or name == "Target" or name == "Dash"
+		action.Type = if vector then Enum.InputActionType.Direction3D else Enum.InputActionType.Bool
 		local binding = Instance.new("InputBinding")
 		binding.Name = "Feed"
 		binding.Type = Enum.InputBindingType.Scriptable

@@ -61,9 +61,19 @@ tests retain the competitive 5 s recharge to check early snap rejection.
 The server moves each root,
 the owning client predicts, and observers see replicated motion. No tags or rounds yet.
 
-In the trial, **Ctrl** toggles center aim, **Shift** sprints while held
+In the trial, **right-click** to Gravity Snap. Hold the **left mouse button**
+and drag to orbit in free aim. **Ctrl** toggles center aim, **Shift** sprints while held
 and **C** slides. Either side of the keyboard works for Ctrl and Shift.
 Controller and touch keep progressive sprint near full stick deflection.
+
+### Ground dash (trial candidate)
+
+Tap **Q** while standing on a floor, wall or ceiling. WASD or the movement
+stick sets the direction. With no movement input you dash straight ahead
+relative to the camera. Try a sideways dash, then dash forward and jump
+as soon as the dash starts. Pressing both at once gives
+you a normal jump. The HUD shows the separate 1.25 s dash cooldown.
+Controller X and touch Dash are experimental. See [dash checks](docs/MOVEMENT-ARCHITECTURE.md#ground-dash).
 
 ### Slide and slide jump (trial candidate)
 
@@ -73,7 +83,7 @@ the HUD says **SLIDE**. Earlier jumps retain more speed. Try it again on a
 wall or the ceiling. Controller B and a touch button are experimental.
 
 Enter at 18 studs/s or faster. A slide lasts up to 0.60 s. Steer gently,
-press backward to brake, or use Q to snap out with standing clearance.
+press backward to brake, or right-click to snap out with standing clearance.
 Under a low obstacle, **LOW** means the slide ended but you need to move
 clear before standing. The camera eases down. The rig's existing sit clip
 is a placeholder and may be absent on some avatars. See the
@@ -118,7 +128,7 @@ Workspace settings. Restart Play after syncing. Hold W on open ground to reach 2
 Hold Shift to reach 28, then release Shift while moving to return to 20.
 Toggle Ctrl during a sprint and check that aim changes without sliding.
 Test brief stops, full stops, sharp turns, half-stick walking, wall/ceiling
-running, jump and Q while sprinting. Watch for animation hitches on both clients.
+running, jump, dash and right-click while sprinting. Watch for animation hitches on both clients.
 The playground stays at 20 and keeps Shift/V for aim lock. See
 [ground movement checks](docs/MOVEMENT-ARCHITECTURE.md#sprint-input).
 

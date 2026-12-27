@@ -11,6 +11,7 @@ function Bridge.new(player, root)
 	local context = player:WaitForChild("GravitasInput")
 	return setmetatable({
 		root = root, player = player, travel = context.Travel.Feed, target = context.Target.Feed, leap = context.Leap.Feed,
+		dashInput = context.Dash.Feed, dashUntil = 0, dashDirection = Vector3.zero,
 		sprintInput = context.Sprint.Feed, slideInput = context.Slide.Feed, slideUntil = 0,
 		launchId = 0, landingId = 0, snapUntil = 0, jumpUntil = 0, point = Vector3.zero,
 	}, Bridge)
@@ -28,12 +29,19 @@ function Bridge:jump()
 	self.jumpUntil = os.clock() + 0.05
 end
 
+function Bridge:dash(direction)
+	self.dashDirection = direction
+	self.dashUntil = os.clock() + 0.05
+end
+
 function Bridge:slide()
 	self.slideUntil = os.clock() + 0.05
 end
 
 function Bridge:send(wish, paused, sprint)
 	local now = os.clock()
+	if paused then self.dashUntil = 0 end
+	self.dashInput:Fire(now < self.dashUntil and self.dashDirection or Vector3.zero)
 	self.travel:Fire(wish)
 	self.sprintInput:Fire(not paused and sprint == true)
 	self.target:Fire(if not paused and now < self.snapUntil then self.point else Vector3.zero)
@@ -55,6 +63,7 @@ function Bridge:read(body)
 	body.pos, body.vel, body.up = root.Position, root:GetAttribute("Velocity"), root:GetAttribute("GravityUp")
 	body.grounded, body.flight = root:GetAttribute("Supported"), root:GetAttribute("InFlight")
 	body.cooldown = root:GetAttribute("Recharge")
+	body.dashLock = root:GetAttribute("DashLock") or 0
 	body.standHeight = root:GetAttribute("BodyHeight")
 	Slide.restoreHeight(body, root:GetAttribute("Low"))
 	body.slideTime = root:GetAttribute("SlideTime")

@@ -28,8 +28,9 @@ The [movement specification](MOVEMENT-ARCHITECTURE.md) owns input priority, mome
 | Action | Current prototype | Candidate game mapping |
 | --- | --- | --- |
 | Move | WASD, hold Shift to sprint in multiplayer trial | WASD / left stick / touch stick |
-| Aim | Mouse, RMB drag in free aim | Same; controller and touch equivalents |
-| Snap | Q | Q / controller trigger / touch button |
+| Aim | Left-drag in trial, right-drag in playground | Controller and touch equivalents |
+| Snap | Right-click in trial, Q in playground | Controller R2 / touch Snap |
+| Ground dash | Trial only. Q with WASD or camera forward | Controller X / touch Dash |
 | Jump | Space | Space; contextual vault/wall kick if equipped and valid |
 | Powerslide | Trial only. C, then Space for slide jump | Controller B / touch Slide. Landing roll deferred |
 | Aim mode | Ctrl in trial, Shift or V in playground | Toggle free and locked aim. |

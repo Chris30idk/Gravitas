@@ -2,6 +2,7 @@
 local movement = game.ReplicatedStorage.Shared.Movement
 local Rules, Motion, World = require(movement.Rules), require(movement.Motion), require(movement.World)
 local Slide = require(movement.Slide)
+local dash = require(movement.Dash)
 local params = World.params(workspace.GravitySnapTestArena, workspace.SpawnLocation)
 local home = Vector3.new(0, 4, 0)
 local north = Vector3.new(0, 20, -70)
@@ -10,7 +11,7 @@ assert(table.isfrozen(lab) and lab.Cooldown == 0.52 and lab.AllowReset)
 assert(not pcall(Rules.resolve, "Competitive", "Unknown"))
 local original = Motion.new(params, 2.887, home)
 Slide.request(original)
-assert(original.slideBuffer == 0 and lab.SlideDuration == 0)
+assert(original.slideBuffer == 0 and lab.SlideDuration == 0 and lab.DashSpeed == 0)
 assert(not pcall(Rules.resolve, "Practice", "Seeker"))
 local practice = Rules.resolve("Practice", "Hider")
 assert(table.isfrozen(practice))
@@ -94,11 +95,24 @@ for _, lane in ipairs({
 	assert(not body.low and not body.grounded and body.vel:Dot(up) > 44 and body.vel:Dot(wish) > 32, "Slide jump")
 	Slide.request(body)
 	assert(body.slideBuffer == 0 and body.slideLock > 0, "Slide re-entry")
+	assert(not dash(body, wish), "Air dash")
+	body:reset(origin + up * (2.887 + runner.Skin))
+	body.up, body.grounded = up, true
+	assert(dash(body, wish) and body.vel:Dot(wish) == runner.DashSpeed, "Dash heading")
+	for _ = 1, 12 do body:advance(1/60, wish, true) end
+	assert(body.grounded and body.vel:Dot(wish) > 28 and not dash(body, wish), "Dash recovery")
+	for _ = 1, 63 do body:advance(1/60, Vector3.zero) end
+	assert(dash(body, -wish), "Dash recharge")
 	body:reset(origin)
-	assert(body.vel == Vector3.zero and body.slideLock == 0 and not body.low, "Movement persisted through reset")
+	assert(body.dashLock == 0 and body.vel == Vector3.zero and body.slideLock == 0 and not body.low, "Movement persisted through reset")
 end
 local transfer = Motion.new(params, 2.887, home, runner)
 transfer.vel = x * 28
 assert(transfer:launch({point = north, normal = Vector3.zAxis}))
 assert(math.abs(transfer.vel.X - 28 * runner.Carry) < 0.01 and transfer.cooldown == runner.Cooldown, "Sprint snap carry")
-return "Shared motion and sprint checks passed"
+transfer:reset(home)
+transfer.grounded = true
+assert(dash(transfer, x) and transfer:launch({point = north, normal = Vector3.zAxis}))
+assert(math.abs(transfer.vel.X - runner.DashSpeed * runner.Carry) < 0.01, "Dash snap carry")
+assert(transfer.dashLock == runner.DashCooldown and transfer.cooldown == runner.Cooldown, "Separate recharges")
+return "Shared motion, sprint, slide and dash checks passed"

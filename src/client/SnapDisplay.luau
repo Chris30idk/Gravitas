@@ -100,18 +100,23 @@ function Display:clear()
 end
 
 function Display:update(motion, hit, pulse, paused, point, cursorAim)
-	if self.cursorAim ~= cursorAim and not self.touch then
-		self.cursorAim = cursorAim
-		if motion.rules.AllowReset then
+	local dashTenths = math.ceil(motion.dashLock * 10)
+	if self.cursorAim ~= cursorAim or self.dashTenths ~= dashTenths then
+		self.cursorAim, self.dashTenths = cursorAim, dashTenths
+		if self.touch then
+			self.help.Text = dashTenths > 0 and string.format("Dash  %.1fs", dashTenths / 10) or "Drag to aim"
+		elseif motion.rules.AllowReset then
 			self.help.Text = if cursorAim then "Q  Snap    RMB  Orbit    Shift / V  Lock    R  Reset"
 				else "Q  Snap    Space  Jump    Shift / V  Unlock    R  Reset"
 		else
 			local mode = if cursorAim then "Lock" else "Unlock"
-			self.help.Text = "Q  Snap    Ctrl  " .. mode .. "    Shift  Sprint    C  Slide"
+			local status = dashTenths > 0 and string.format("%.1fs", dashTenths / 10) or "Dash"
+			self.help.Text = "RMB Snap   Q " .. status .. "   Ctrl " .. mode .. "   Shift Sprint   C Slide"
 		end
 	end
 	self.ring.Position = UDim2.fromOffset(point.X, point.Y)
-	for _, trail in self.trails do trail.Enabled = motion.flight and motion.vel.Magnitude > 30 end
+	local dashWake = motion.dashLock > motion.rules.DashCooldown - 0.2
+	for _, trail in self.trails do trail.Enabled = (motion.flight or dashWake) and motion.vel.Magnitude > 30 end
 	local ready = motion.cooldown <= 0
 	local color = if not ready then amber elseif hit then cyan else white
 	self.stroke.Color = color

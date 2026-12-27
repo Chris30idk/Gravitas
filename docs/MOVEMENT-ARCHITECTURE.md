@@ -23,7 +23,7 @@ The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to
 | Luau boundary | Contract |
 | --- | --- |
 | `Rules.resolve(preset, role)` | Frozen rules shared by solver and HUD. Trial server sets Hider on spawn. Seeker awaits role assignment. |
-| `Presentation:send` | Travel, Target (world point), Leap, Slide and Sprint via scriptable InputBindings. Camera and device code stay local. |
+| `Presentation:send` | Travel, Target (world point), Dash (heading), Leap, Slide and Sprint via scriptable InputBindings. Camera and device code stay local. |
 | `World.ray / World.sweep -> Hit?` | Query the same static arena solids and spawn. Return distance, point, outward normal and eligibility. Untagged solids still block. |
 | `PlayerMovement.step` | At 60 Hz reconstruct Motion from root attributes, request, consume, advance and commit. The solver stays independent of devices, network and presentation. |
 | `Presentation:read` | Camera, effects and HUD consume predicted state. Trial rig tracks run in `TrialAnimation.step` inside the simulation adapter for replication. No client procedural joint override in the trial; the playground retains its fallback. Observers use replicated motion. |
@@ -94,6 +94,33 @@ pair probes for movement regressions. The scripted opening run lasts 0.55 s,
 so verify sustained full speed and observer animation manually with two clients
 at zero shaping and again with delay/loss before accepting sprint tuning.
 
+## Ground dash
+
+Trial candidate. Right-click snaps on press in both aim modes. Free aim
+uses left-drag for orbit to avoid delaying Snap or firing one during a drag.
+Q sends a short direction pulse sampled from camera-relative movement at press
+time, falling back to camera yaw forward. Controller X and touch Dash share
+the same action. The playground retains Q Snap and right-drag orbit.
+
+- Both peers consume the rising edge once. HeldDash and DashLock live on the
+  predicted root. Validate a finite bounded direction and project it onto
+  personal up's tangent plane. Require standing support and a ready cooldown.
+- A successful snap, pending jump or buffered slide takes priority. Rejected
+  dashes spend nothing and never queue for landing. No midair dash.
+- Set tangent speed to 44 studs/s and keep the normal component. Existing
+  braking, capsule sweeps and speed limits apply from the first substep.
+  A jump on a later tick can carry speed. Gravity Snap retains its existing
+  carry and recharge. The independent dash lock lasts 1.25 s.
+- Reuse locomotion tracks, boot trails and a short camera FOV increase.
+  The HUD countdown reads predicted state. No invulnerability or new clip.
+
+Offline checks cover projection, rejection, cooldown and sprint recovery.
+Planar mocks also exercised replay, held input, obstacles and dash jumps.
+Studio validation pending. Run SharedChecks, then test both aim modes on two
+clients with and without delay/loss. Check idle and diagonal headings, a wall
+stop, ceiling dash, quick jump, immediate snap, cooldown spam and respawn.
+Compare the observer's motion with the owner's view before accepting tuning.
+
 ## Slide and slide jump
 
 Trial candidate on `movement-sprint`. The playground sets SlideDuration to
@@ -131,7 +158,7 @@ held input, six directions, inclined support, snap cancellation and respawn.
 Studio verification pending. Run SharedChecks, then the [three pair
 routes](../README.md#multiplayer-trial) at baseline and with 50 ms delay
 each way, 10 ms jitter and 0.5% loss. Check early and late jumps, held C,
-landing buffers, reversals and Q during slides in both aim modes. In a
+landing buffers, reversals and right-click during slides in both aim modes. In a
 test copy, try a collidable 3.5-stud opening under GravitySnapTestArena.
 Check for blocked expansion and restore on exit. Check avatar clipping
 and observer animation independently of the simulated clearance.
