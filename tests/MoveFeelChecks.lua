@@ -60,6 +60,6 @@ for _,hz in ipairs({30,60,120}) do
 	assert(step(zero,true)=="SNAP")
 	b.grounded, b.flight, b.impact = true, false, 80
 	assert(step(zero)=="IMPACT", "Landing without a slide must not claim a redirect")
-	assert(not Feel.new().action)
+	assert(Feel.new().accent == 0)
 end
 print("PASS motion cues, replay suppression, bank bounds, inversion, free aim, reduced motion and pause at 30/60/120 Hz")

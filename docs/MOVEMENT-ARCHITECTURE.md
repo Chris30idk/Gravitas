@@ -96,27 +96,17 @@ at zero shaping and again with delay/loss before accepting sprint tuning.
 
 ## Local movement feedback
 
-The trial uses graphic cutouts, saturated streaks and short action labels to
-distinguish direction changes, speed carry and gravity impacts. MoveFeel
-samples predicted movement once per render. MoveInk draws the owner's
-outline, contact marks, paired slide trails and action stamp. Its wind
-layer uses Roblox's built-in falling sound. No new animation track, remote,
-root attribute or physics rule. The seated slide pose is still temporary.
+Keep the trial HUD compact. Show Q and C recovery in the existing help line.
+Avoid action banners, character highlights and extra surface graphics.
+MoveFeel samples predicted movement each render. SnapDisplay owns the wind
+sound alongside launch and impact audio. It fades between dash, slide and
+flight and is destroyed with the HUD at respawn. The seated pose is temporary.
 
-- Q and C use separate lock readouts. A slide jump needs a low-to-air
-  transition. REDIRECT means Snap flight ended in a slide on the observed
-  landing frame. It does not measure bonus speed. A very short transition
-  between render frames can be missed. Short per-action suppression windows
-  limit repeats after prediction corrections. Late corrections can still
-  repeat or cancel a cue.
-- Camera roll is limited to 3.5 degrees and applied after collision checks.
-  Free aim and Snap flight suppress it. The camera dips up to 0.38 extra
-  studs on a slide. Reduced motion disables the added camera response and
-  animated ink. Neither camera roll nor FOV changes the movement basis.
-- Pooled local geometry is anchored, non-colliding and excluded from queries.
-  It is removed with the character. Ink aligns to personal up, so a mark
-  near a ledge can extend past the edge. Check real rigs, occlusion and
-  audio onset in Studio. The observer sees the existing replicated poses.
+Camera roll stays within 3.5 degrees and applies after obstruction checks.
+Free aim and Snap flight suppress it. The camera dips up to 0.38 extra studs
+on a slide. Reduced motion disables the added camera response. Roll and FOV
+leave the movement basis unchanged. Brief suppression windows limit repeated
+camera pulses during prediction corrections.
 
 Run `texlua tests/MoveFeelChecks.lua` for cue timing, roll bounds and
 reduced motion at 30/60/120 Hz. In Studio check the [manual route](../README.md#movement-feedback-trial-candidate)

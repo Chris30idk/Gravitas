@@ -3,7 +3,7 @@ local Feel = {}
 Feel.__index = Feel
 
 function Feel.new()
-	return setmetatable({bank=0, dip=0, lens=0, accent=0, age=1, quiet={}}, Feel)
+	return setmetatable({bank=0, dip=0, lens=0, accent=0, quiet={}}, Feel)
 end
 
 local function approach(value, target, rate, dt)
@@ -33,10 +33,8 @@ function Feel:step(body, travel, right, launched, dt, paused, reduced, locked)
 		self.quiet[key] = math.max(0, remaining - dt)
 	end
 	if paused or (event and (self.quiet[event] or 0) > 0) then event = nil end
-	self.age = self.age + dt
 	if event then
 		self.quiet[event] = event == "DASH" and 0.55 or 0.28
-		self.action, self.age = event, 0
 	end
 
 	-- Bank into a carve using signed change of travel in the personal plane.

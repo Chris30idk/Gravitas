@@ -68,16 +68,13 @@ Controller and touch keep progressive sprint near full stick deflection.
 
 ### Movement feedback (trial candidate)
 
-Try a sideways Q, then C and Space. Look for a red push, twin lime skid
-marks and a slide-jump stamp. For a separate test, wait for **C Slide** to
-return, Snap to a distant wall and tap C just before contact while steering.
-**REDIRECT** marks a Snap landing into a slide. **IMPACT** marks a hard
-Snap landing without a slide. The counter beside C shows slide recovery.
+Try a sideways Q, then C and Space. Check how the view follows the turn
+and drops into the slide. Wait for **C Slide** to return before trying a
+Snap landing. The counters beside Q and C show their separate cooldowns.
 
 The extra camera bank only applies in locked aim. Roblox's reduced motion
-setting disables the added bank, FOV changes, slide dip, flashes, moving
-stamps and ink streaks. The basic gravity rotation and static cues remain.
-Effects are local to your view. The slide still uses the temporary seated
+setting disables the added bank, FOV changes and slide dip. The original
+gravity rotation remains. The slide still uses the temporary seated
 animation. See [testing notes](docs/MOVEMENT-ARCHITECTURE.md#local-movement-feedback).
 
 ### Ground dash (trial candidate)

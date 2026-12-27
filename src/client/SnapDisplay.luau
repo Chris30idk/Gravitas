@@ -35,13 +35,7 @@ function Display.new(playerGui, touch, character, trial)
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22),
 		Size = UDim2.fromOffset(if touch then 170 else 330, 48), BorderSizePixel = 0, ClipsDescendants = true,
 	})
-	if trial then
-		bar.BackgroundColor3 = Color3.fromRGB(14, 15, 27)
-		bar.BackgroundTransparency = 0.04
-		make("UIStroke", bar, {Thickness = 2, Color = Color3.fromRGB(255, 249, 222)})
-	else
-		make("UICorner", bar, {CornerRadius = UDim.new(0, 8)})
-	end
+	make("UICorner", bar, {CornerRadius = UDim.new(0, 8)})
 	local function label(parent, h, y, size)
 		return make("TextLabel", parent, {
 			BackgroundTransparency = 1, TextColor3 = white, Font = Enum.Font.GothamBold,
@@ -49,7 +43,6 @@ function Display.new(playerGui, touch, character, trial)
 		})
 	end
 	self.readout = label(bar, 22, 3, 13)
-	if trial then self.readout.Font = Enum.Font.GothamBlack end
 	self.help = label(bar, 16, 23, 11)
 	self.help.TextColor3 = Color3.fromRGB(198, 211, 227)
 	self.touch = touch
@@ -77,6 +70,11 @@ function Display.new(playerGui, touch, character, trial)
 	self.land = make("Sound", gui, {
 		Name = "SnapImpact", SoundId = "rbxasset://sounds/action_jump_land.mp3", PlaybackSpeed = 0.92, Volume = 0.45,
 	})
+	if trial then
+		self.wind = make("Sound", gui, {
+			Name = "Slipstream", SoundId = "rbxasset://sounds/action_falling.mp3", Volume = 0, Looped = true,
+		})
+	end
 	self.trails, self.attachments = {}, {}
 	for _, side in {"Left", "Right"} do
 		local foot = character:FindFirstChild(side .. "Foot") or character:FindFirstChild(side .. " Leg")
@@ -97,6 +95,26 @@ function Display.new(playerGui, touch, character, trial)
 		table.insert(self.trails, trail)
 	end
 	return self
+end
+
+function Display:updateWind(body, feel, dt, paused)
+	local sliding = feel.sliding and feel.speed > 9 and body.grounded
+	local sound = self.wind
+	local level = 0
+	if not paused then
+		if sliding then level = 0.29
+		elseif feel.dash and feel.speed > 30 then level = 0.45
+		elseif body.flight then level = math.min(0.32, body.vel.Magnitude / 300) end
+	end
+	sound.PlaybackSpeed = sliding and 0.85 or feel.dash and 1.95 or 1.24
+	sound.Volume = level + (sound.Volume - level) * math.exp(-(level > 0 and 32 or 16) * dt)
+	if level > 0 and not self.windPlaying then
+		self.windPlaying = true
+		sound:Play()
+	elseif level == 0 and sound.Volume < 0.01 and self.windPlaying then
+		self.windPlaying = false
+		sound:Stop()
+	end
 end
 
 function Display:clear()

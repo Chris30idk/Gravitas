@@ -10,13 +10,12 @@ local World = require(game.ReplicatedStorage.Shared.Movement.World)
 local Display = require(script:WaitForChild("SnapDisplay"))
 local Locomotion = require(script:WaitForChild("Locomotion"))
 local SnapView = require(script:WaitForChild("SnapView"))
-local Trial, MoveFeel, MoveInk
+local Trial, MoveFeel
 if Run:IsStudio() and workspace:GetAttribute("GravitasTrial") then
 	local simulation = game.ReplicatedStorage:WaitForChild("Simulation")
 	require(simulation).Start()
 	Trial = require(simulation.Presentation)
 	MoveFeel = require(script:WaitForChild("MoveFeel"))
-	MoveInk = require(script:WaitForChild("MoveInk"))
 end
 local arena = workspace:WaitForChild("GravitySnapTestArena", 10)
 if not arena then
@@ -55,7 +54,6 @@ local function run(character, root, humanoid)
 	local trial = Trial and Trial.new(player, root)
 	local hud = Display.new(player:WaitForChild("PlayerGui"), touch, character, trial ~= nil)
 	local feel = trial and MoveFeel.new()
-	local ink = trial and MoveInk.new(character, hud.gui)
 	local yaw = CFrame.identity
 	local facing = yaw.LookVector
 	local pitch, zoom = math.rad(5), 11
@@ -296,8 +294,8 @@ local function run(character, root, humanoid)
 		local travel = tangent(body.vel, body.up)
 		if feel then
 			local reduced = GuiService.ReducedMotionEnabled
-			local event = feel:step(body, travel, yaw.RightVector, launched, dt, paused, reduced, locked)
-			ink:update(body, feel, event, yaw.LookVector, dt, paused, reduced)
+			feel:step(body, travel, yaw.RightVector, launched, dt, paused, reduced, locked)
+			hud:updateWind(body, feel, dt, paused)
 		end
 		if body.impact > 18 then
 			kick = math.min(1, body.impact / 90)
@@ -355,7 +353,6 @@ local function run(character, root, humanoid)
 		Actions:UnbindAction("GravitasMouseLock")
 		for _, connection in scope do connection:Disconnect() end
 		if locomotion then locomotion:destroy() end
-		if ink then ink:destroy() end
 		hud:destroy()
 		Input.MouseBehavior, Input.MouseIconEnabled = previous.behavior, previous.cursor
 		workspace.CurrentCamera.CameraType = previous.mode
