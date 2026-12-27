@@ -125,17 +125,21 @@ the same action. The playground retains Q Snap and right-drag orbit.
 - Both peers consume the rising edge once. HeldDash and DashLock live on the
   predicted root. Validate a finite bounded direction and project it onto
   personal up's tangent plane. Require standing support and a ready cooldown.
-- A successful snap, pending jump or buffered slide takes priority. Rejected
-  dashes spend nothing and never queue for landing. No midair dash.
-- Set tangent speed to 44 studs/s and keep the normal component. For the
-  first 0.15 s of DashLock, skip ground steering and braking while standing
-  above sprint speed. Capsule sweeps still stop the burst. No impulse repeats.
-  A slide or jump on a later tick can carry speed. Gravity Snap retains its existing
-  carry and recharge. The independent dash lock lasts 1.25 s.
+- A successful snap or pending jump takes priority. Q and C together dash
+  into a slide on the same tick. A dash can exit an active slide when the
+  standing capsule clears. Rejected dashes spend nothing. No midair dash.
+- Set tangent speed to 56 studs/s, then ease to 44 over 0.166667 s. The
+  first 0.05 s commit to the chosen direction. After that, side input steers
+  up to roughly 26 degrees across the remainder. Opposing input brakes.
+  The burst uses a decreasing ceiling, so collisions cannot refill it.
+  A slide, jump, snap or ledge departure takes at most 44 tangent speed.
+  The independent dash lock lasts 1.25 s.
 - Reuse locomotion tracks, boot trails and a short camera FOV increase.
   The HUD countdown reads predicted state. No invulnerability or new clip.
 
-Offline checks cover projection, rejection, cooldown and sprint recovery.
+Offline checks cover projection, rejection, cooldown, steering and recovery.
+`texlua tests/DashChecks.lua` checks the actual module at 30/60/120 Hz.
+`texlua tests/InputBridgeChecks.lua` checks hitches and pause cleanup.
 Planar mocks also exercised replay, held input, obstacles and dash jumps.
 Studio validation pending. Run SharedChecks, then test both aim modes on two
 clients with and without delay/loss. Check idle and diagonal headings, a wall
@@ -148,12 +152,17 @@ Trial candidate on `movement-sprint`. The playground sets SlideDuration to
 zero. The multiplayer presets use the same parameters. There are no roles
 or loadouts required to test this move.
 
-- A Slide press buffers for 120 ms. Holding cannot retrigger. The lock
-  lasts 1.15 s from entry, including after a jump.
+- A Slide press buffers for 120 ms, including when the ground lock has
+  less than 120 ms remaining. Holding cannot retrigger. The lock lasts
+  1.15 s from entry, including after a jump. A fresh C during Snap flight
+  can catch a fast impact even while locked, without an extra ground boost.
 - At 18 studs/s or more along a surface, add up to 9 studs/s along travel
   with a boost cap of 37. Faster entries keep their speed. Drag is 14
   studs/s² through 44, with stronger braking above 44 or against input.
-  Exit after 0.60 s, below 9 studs/s or when support is lost.
+  Exit after 0.60 s, below 9 studs/s or when support is lost. A held
+  perpendicular direction carves toward a corner. Fast entries turn wider
+  and hard carving spends up to an additional 14 studs/s². Backward input
+  brakes instead of reversing instantly.
 - On first supported contact during Snap flight, a pending slide can use
   half the incoming speed along gravity, capped at 44. Compare this with
   the ordinary slide entry and take the higher speed once. Keep the travel
@@ -161,11 +170,10 @@ or loadouts required to test this move.
   and a redirect of at least 18. An ordinary fall cannot trigger this bonus.
   The existing flight flag, input buffer and collision result determine
   eligibility on both peers. No new replicated state or input.
-- Flat-ground comparison against f084eab in a planar mock, starting at 28
-  and holding forward sprint for one second (60 Hz). Dash went from 29.82
-  to 32.22 studs, slide from 27.71 to 30.85, and Q then C eight ticks later
-  from 29.37 to 37.57. Retest with two players. Check whether repeating
-  Q + C on cooldown dominates route choices, especially with a jump.
+- In a 60 Hz planar mock starting at 28 studs/s, dash gains 5.43 studs
+  over sprint in one second. Dash then slide gains 10.51. These are offline
+  measurements, not evidence of competitive balance. Check repeated Q+C,
+  interceptions, short routes and both clients under delay/loss.
 - A valid snap clears slide and jump intents. Jump beats a simultaneous
   slide request. A jump during a slide restores standing height and applies
   the normal 48 studs/s jump while retaining current tangent momentum.
@@ -180,7 +188,8 @@ or loadouts required to test this move.
   peers derive posture, velocity and clearance locally. A small camera dip
   and the HUD read predicted state. The seated animation is temporary.
 
-Run `texlua tests/GroundRunChecks.lua` and `texlua tests/TrialAnimationChecks.lua`.
+Run `texlua tests/GroundRunChecks.lua`, `texlua tests/DashChecks.lua`,
+`texlua tests/InputBridgeChecks.lua` and `texlua tests/TrialAnimationChecks.lua`.
 Offline tests include entry thresholds, expiry, steering, lockout, blocked
 expansion and track transitions. Lua-adapted planar mocks also compared
 3,150 no-slide frames against 7d8d343 and exercised mid-slide replay,

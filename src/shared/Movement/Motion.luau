@@ -3,6 +3,7 @@ local Rules = require(script.Parent.Rules)
 local World = require(script.Parent.World)
 local groundRun = require(script.Parent.GroundRun)
 local Slide = require(script.Parent.Slide)
+local Dash = require(script.Parent.Dash)
 local Motion = {}
 Motion.__index = Motion
 local Y, ZERO = Vector3.yAxis, Vector3.zero
@@ -71,12 +72,21 @@ function Motion:consume(dt, revalidate)
 	return false
 end
 
+-- Validate the entire exit before spending a dash or expanding under a roof.
+function Motion:dash(direction)
+	local canExit = self.low and self.slideTime > 0 and Slide.canStand(self, World)
+	if not Dash.start(self, direction, canExit) then return false end
+	if self.low then Slide.stand(self) end
+	return true
+end
+
 function Motion:launch(target)
 	local up = target.normal
 	if not Slide.canStand(self, World) then return false end
 	local delta = target.point - Slide.standingOrigin(self)
 	local gap = -delta:Dot(up) - self.standHeight
 	if gap < self.rules.MinGap or (self.grounded and up:Dot(self.up) > 0.995) then return false end
+	Dash.release(self)
 	if self.low then Slide.stand(self) end
 	self.slideBuffer = 0
 	-- Estimate flight time along the surface normal. Off-axis aim adds a
@@ -94,11 +104,8 @@ end
 function Motion:step(dt, wish, sprint)
 	local up = self.up
 	self.cooldown = math.max(0, self.cooldown - dt)
-	local coasting = self.dashLock > self.rules.DashCooldown - self.rules.DashCoast + 1e-6
-	if self.dashLock > 0 then
-		self.dashLock -= dt
-		if self.dashLock < 1e-6 then self.dashLock = 0 end
-	end
+	-- The extra burst belongs to the ground. A chain takes only carry speed.
+	if self.jumpTime > 0 or self.slideBuffer > 0 then Dash.release(self) end
 	self.grace = if self.grounded then self.rules.Grace else math.max(0, self.grace - dt)
 	if self.rules.SlideDuration > 0 then Slide.prepare(self, dt, World) end
 	if not self.low and self.jumpTime > 0 and self.grace > 0 then
@@ -110,10 +117,7 @@ function Motion:step(dt, wish, sprint)
 	if self.grounded and self.low then
 		lateral = Slide.advance(self, lateral, wish, dt)
 	elseif self.grounded and self.rules.SprintBonus > 0 then
-		-- Commit briefly to the dash direction. Never reapply speed lost to a wall.
-		if not coasting or lateral.Magnitude <= self.rules.Speed + self.rules.SprintBonus then
-			lateral = groundRun(lateral, wish, dt, self.rules, sprint)
-		end
+		lateral = Dash.advance(self, lateral, wish, dt) or groundRun(lateral, wish, dt, self.rules, sprint)
 	elseif self.grounded then
 		-- Preserve the playground response for comparison.
 		local accel = if lateral.Magnitude > self.rules.Speed + 1 then self.rules.LandingBrake else self.rules.GroundAcceleration
@@ -173,6 +177,11 @@ function Motion:step(dt, wish, sprint)
 				supported = true
 			end
 		end
+	end
+	if self.grounded and not supported then Dash.release(self) end
+	if self.dashLock > 0 then
+		self.dashLock -= dt
+		if self.dashLock < 1e-6 then self.dashLock = 0 end
 	end
 	local landed = supported and not self.grounded
 	self.grounded = supported

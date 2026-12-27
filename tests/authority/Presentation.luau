@@ -17,30 +17,38 @@ function Bridge.new(player, root)
 	}, Bridge)
 end
 
--- Hold computed pulses across a simulation tick, including at high render FPS.
+-- nil means pending. Start the 50 ms pulse on the first send so a slow
+-- render frame cannot expire a button press before the simulation sees it.
+local function deadline(value, now, paused)
+	if paused then return 0 end
+	return value or now + 0.05
+end
 function Bridge:snap(hit)
 	if hit then
 		self.point = hit.Position
-		self.snapUntil = os.clock() + 0.05
+		self.snapUntil = nil
 	end
 end
 
 function Bridge:jump()
-	self.jumpUntil = os.clock() + 0.05
+	self.jumpUntil = nil
 end
 
 function Bridge:dash(direction)
 	self.dashDirection = direction
-	self.dashUntil = os.clock() + 0.05
+	self.dashUntil = nil
 end
 
 function Bridge:slide()
-	self.slideUntil = os.clock() + 0.05
+	self.slideUntil = nil
 end
 
 function Bridge:send(wish, paused, sprint)
 	local now = os.clock()
-	if paused then self.dashUntil = 0 end
+	self.dashUntil = deadline(self.dashUntil, now, paused)
+	self.slideUntil = deadline(self.slideUntil, now, paused)
+	self.jumpUntil = deadline(self.jumpUntil, now, paused)
+	self.snapUntil = deadline(self.snapUntil, now, paused)
 	self.dashInput:Fire(now < self.dashUntil and self.dashDirection or Vector3.zero)
 	self.travel:Fire(wish)
 	self.sprintInput:Fire(not paused and sprint == true)

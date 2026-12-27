@@ -2,7 +2,6 @@
 local movement = game.ReplicatedStorage.Shared.Movement
 local Rules, Motion, World = require(movement.Rules), require(movement.Motion), require(movement.World)
 local Slide = require(movement.Slide)
-local dash = require(movement.Dash)
 local params = World.params(workspace.GravitySnapTestArena, workspace.SpawnLocation)
 local home = Vector3.new(0, 4, 0)
 local north = Vector3.new(0, 20, -70)
@@ -95,17 +94,17 @@ for _, lane in ipairs({
 	assert(not body.low and not body.grounded and body.vel:Dot(up) > 44 and body.vel:Dot(wish) > 36, "Slide jump")
 	Slide.request(body)
 	assert(body.slideBuffer == 0 and body.slideLock > 0, "Slide re-entry")
-	assert(not dash(body, wish), "Air dash")
+	assert(not body:dash(wish), "Air dash")
 	body:reset(origin + up * (2.887 + runner.Skin))
 	body.up, body.grounded = up, true
-	assert(dash(body, wish) and body.vel:Dot(wish) == runner.DashSpeed, "Dash heading")
-	for _ = 1, 9 do body:advance(1/60, Vector3.zero) end
+	assert(body:dash(wish) and body.vel:Dot(wish) == runner.DashSpeed, "Dash heading")
+	for _ = 1, 10 do body:advance(1/60, Vector3.zero) end
 	assert(math.abs(body.vel:Dot(wish) - 44) < 0.05, "Dash lost speed during burst")
-	for _ = 1, 3 do body:advance(1/60, wish, true) end
+	for _ = 1, 2 do body:advance(1/60, wish, true) end
 	local speed = body.vel:Dot(wish)
-	assert(body.grounded and speed > 40 and speed < 44 and not dash(body, wish), "Dash recovery")
+	assert(body.grounded and speed > 40 and speed < 44 and not body:dash(wish), "Dash recovery")
 	for _ = 1, 63 do body:advance(1/60, Vector3.zero) end
-	assert(dash(body, -wish), "Dash recharge")
+	assert(body:dash(-wish), "Dash recharge")
 	body:advance(1/60, -wish)
 	Slide.request(body)
 	for _ = 1, 12 do body:advance(1/60, -wish) end
@@ -124,6 +123,25 @@ for _, lane in ipairs({
 			assert(not body.low and body.vel:Dot(wish) > 43 and body.vel:Dot(up) > 44, "Redirect jump")
 		end
 	end
+	-- A simultaneous Q+C should flow into a bounded slide from a standstill.
+	body:reset(origin + up * (2.887 + runner.Skin))
+	body.up, body.grounded = up, true
+	Slide.request(body)
+	assert(body:dash(wish), "Simultaneous dash rejected")
+	body:advance(1/60, wish, true)
+	assert(body.low and body.vel:Dot(wish) > 43 and body.vel.Magnitude <= 44.01, "Q+C carry")
+	-- Q can exit a slide after clearance and immediately chain to jump.
+	body.dashLock = 0
+	assert(body:dash(wish) and not body.low, "Slide to dash")
+	body.jumpTime = runner.JumpBuffer
+	body:advance(1/60, wish, true)
+	assert(not body.grounded and body.vel:Dot(up) > 44 and body.vel:Dot(wish) <= 44.01, "Dash to jump")
+	-- A last-moment C catches a fast Snap despite an earlier slide lock.
+	body:reset(origin + up * (2.887 + runner.Skin + 2))
+	body.up, body.vel, body.flight, body.slideLock = up, -up * 92, true, 0.7
+	Slide.request(body)
+	for _ = 1, 3 do body:advance(1/60, wish) end
+	assert(body.grounded and body.low and body.vel:Dot(wish) > 43, "Snap landing during slide recovery")
 	body:reset(origin)
 	assert(body.dashLock == 0 and body.vel == Vector3.zero and body.slideLock == 0 and not body.low, "Movement persisted through reset")
 end
@@ -133,7 +151,7 @@ assert(transfer:launch({point = north, normal = Vector3.zAxis}))
 assert(math.abs(transfer.vel.X - 28 * runner.Carry) < 0.01 and transfer.cooldown == runner.Cooldown, "Sprint snap carry")
 transfer:reset(home)
 transfer.grounded = true
-assert(dash(transfer, x) and transfer:launch({point = north, normal = Vector3.zAxis}))
-assert(math.abs(transfer.vel.X - runner.DashSpeed * runner.Carry) < 0.01, "Dash snap carry")
+assert(transfer:dash(x) and transfer:launch({point = north, normal = Vector3.zAxis}))
+assert(math.abs(transfer.vel.X - runner.DashCarry * runner.Carry) < 0.01, "Dash snap carry")
 assert(transfer.dashLock == runner.DashCooldown and transfer.cooldown == runner.Cooldown, "Separate recharges")
 return "Shared motion, sprint, slide and dash checks passed"

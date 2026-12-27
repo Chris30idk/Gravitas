@@ -5,7 +5,7 @@ local Motion = require(movement.Motion)
 local Rules = require(movement.Rules)
 local World = require(movement.World)
 local Slide = require(movement.Slide)
-local dash = require(movement.Dash)
+local Dash = require(movement.Dash)
 local TrialAnimation = require(script.Parent.TrialAnimation)
 local turnFacing = require(script.Parent.TurnFacing)
 local zero = Vector3.zero
@@ -134,7 +134,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		targetFacing = turn:VectorToWorldSpace(targetFacing)
 		wish = turn:VectorToWorldSpace(wish)
 		root:SetAttribute("LaunchId", root:GetAttribute("LaunchId") + 1)
-	elseif dashPressed and dash(body, direction) then
+	elseif dashPressed and body:dash(direction) then
 		targetFacing = (body.vel - body.up * body.vel:Dot(body.up)).Unit
 	end
 	body:advance(dt, wish, sprint:GetState() == true)
@@ -142,7 +142,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		root:SetAttribute("LandingId", root:GetAttribute("LandingId") + 1)
 		root:SetAttribute("ImpactSpeed", body.impact)
 	end
-	if body.low then
+	if body.low or (body.grounded and Dash.active(body)) then
 		local tangent = body.vel - body.up * body.vel:Dot(body.up)
 		if tangent.Magnitude > 0.1 then targetFacing = tangent.Unit end
 	elseif wish.Magnitude > 0.05 then

@@ -69,8 +69,9 @@ Controller and touch keep progressive sprint near full stick deflection.
 ### Movement feedback (trial candidate)
 
 Try a sideways Q, then C and Space. Check how the view follows the turn
-and drops into the slide. Wait for **C Slide** to return before trying a
-Snap landing. The counters beside Q and C show their separate cooldowns.
+and drops into the slide. A fresh C just before a fast Snap landing can
+redirect you along the new surface, even during slide recovery. The counters
+beside Q and C show their separate cooldowns.
 
 The extra camera bank only applies in locked aim. Roblox's reduced motion
 setting disables the added bank, FOV changes and slide dip. The original
@@ -84,9 +85,10 @@ stick sets the direction. With no movement input you dash straight ahead
 relative to the camera. Try a sideways dash, then dash forward and jump
 as soon as the dash starts. Pressing both at once gives
 you a normal jump. The HUD shows the separate 1.25 s dash cooldown.
-Q commits to the chosen direction for 0.15 s on clear ground. Try Q then C
-during the burst to carry the speed through a low turn. Jump early to extend
-your range, or stay low for clearance. Controller X and touch Dash are
+Q commits to the chosen direction for 0.05 s, then allows a small steer.
+Tap Q and C together or in quick succession to carry speed into a low turn.
+Tap Q while sliding to stand and dash if there is headroom. Jump early
+to extend your range, or stay low for clearance. Controller X and touch Dash are
 experimental. See [dash checks](docs/MOVEMENT-ARCHITECTURE.md#ground-dash).
 
 ### Slide and slide jump (trial candidate)
@@ -102,8 +104,9 @@ can send you along the wall at up to 44 studs/s. If you're already moving
 quickly along the wall, that trajectory sets the exit. Press Space once
 the slide starts to leap off with the speed you carried in.
 
-Ordinary slides require 18 studs/s and last up to 0.60 s. Steer gently,
-press backward to brake, or right-click to snap out with standing clearance.
+Ordinary slides require 18 studs/s and last up to 0.60 s. Steer into a
+corner to carve, press backward to brake, or right-click to snap out with
+standing clearance. Tight turns cost speed and fast slides take a wider line.
 Under a low obstacle, **LOW** means the slide ended but you need to move
 clear before standing. The camera eases down. The rig's existing sit clip
 is a placeholder and may be absent on some avatars. See the

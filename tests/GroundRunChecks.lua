@@ -118,6 +118,36 @@ local function runner(up,forward,speed)
 	return {rules=rules,standHeight=3,height=3,up=up,grounded=true,pos=up*3,
 		vel=forward*speed,dashLock=0,jumpTime=0,slideTime=0,slideLock=0,slideBuffer=0,low=false}
 end
+-- Hold a 90-degree exit heading. Measure at the solver's 1/120 s substep.
+for _,up in ipairs({x,y,z,x*(-1),y*(-1),z*(-1),vec(0.6,0.8,0)}) do
+	local forward=math.abs(up:Dot(z))<0.9 and z or x
+	local side=forward:Cross(up)
+	local body=runner(up,forward,37)
+	body.slideTime=rules.SlideDuration
+	local function carve(speed,wish,ticks)
+		local v=forward*speed
+		for _=1,ticks do
+			local nextV=Slide.advance(body,v,wish,1/120)
+			near(nextV:Dot(up),0)
+			assert(nextV.Magnitude<v.Magnitude)
+			assert(nextV.Unit:Dot(v.Unit)>=math.cos(rules.SlideSteer/120)-1e-6)
+			v=nextV
+		end
+		return v
+	end
+	local corner=carve(37,side,48)
+	assert(corner.Unit:Dot(side)>math.cos(math.rad(10)) and corner:Dot(forward)>=0)
+	assert(corner.Magnitude>25 and corner.Magnitude<carve(37,(forward+side).Unit,48).Magnitude)
+	near(carve(37,side*(-1),48):Dot(side),-corner:Dot(side))
+	local full=carve(37,side,24)
+	assert(carve(37,side*0.5,24).Unit:Dot(side)<full.Unit:Dot(side))
+	assert(carve(44,side,24).Unit:Dot(side)<full.Unit:Dot(side))
+	near(Slide.advance(body,corner,zero,1/120).Unit:Dot(corner.Unit),1)
+	local brake=carve(37,forward*(-1),18)
+	assert(brake:Dot(forward)>0 and brake.Magnitude<rules.SlideExit)
+	near(brake:Dot(side),0)
+end
+print("PASS slide carving, steering cost, analog input, fast entries, release and braking")
 for _,up in ipairs({y,y*(-1),x,z,vec(0.6,0.8,0)}) do
 	local forward=up==z and y or z
 	local b=runner(up,forward,28)
@@ -199,8 +229,30 @@ end
 print("PASS slide range, dash carry and bounded landing redirects")
 print("PASS slide entry, early/expired buffers, steering, lockout, momentum, blocked clearance and jump priority")
 
-local dash = dofile("src/shared/Movement/Dash.luau")
-assert(rules.DashSpeed==44 and rules.DashCooldown==1.25)
+-- Buffered C just before recovery must fire when the ground lock expires.
+local buffered=runner(y,x,28)
+buffered.slideLock=0.09
+Slide.request(buffered)
+assert(buffered.slideBuffer>0)
+for i=1,12 do Slide.prepare(buffered,1/120,world) end
+assert(buffered.low and buffered.slideLock>1)
+
+-- An ordinary fall cannot refresh the slide lock. Snap must be fast enough.
+local blockedLanding=runner(y,x,0)
+blockedLanding.grounded=false
+blockedLanding.slideLock=0.7
+Slide.request(blockedLanding)
+assert(blockedLanding.slideBuffer==0)
+blockedLanding.flight=true
+Slide.request(blockedLanding)
+blockedLanding.grounded=true
+assert(not Slide.enter(blockedLanding,30,x) and not blockedLanding.low)
+assert(Slide.enter(blockedLanding,80,x) and blockedLanding.low)
+near(blockedLanding.vel.x,40)
+print("PASS late slide buffer and Snap-only recovery catch")
+
+local dash = dofile("src/shared/Movement/Dash.luau").start
+assert(rules.DashSpeed==56 and rules.DashCooldown==1.25)
 for _,up in ipairs({x,y,z,x*(-1),y*(-1),z*(-1),vec(0.6,0.8,0)}) do
 	local forward = math.abs(up:Dot(z))<0.9 and z or x
 	local b = runner(up,forward,28)
@@ -208,7 +260,7 @@ for _,up in ipairs({x,y,z,x*(-1),y*(-1),z*(-1),vec(0.6,0.8,0)}) do
 		assert(not dash(b,bad) and b.dashLock==0)
 		near(b.vel:Dot(forward),28)
 	end
-	for key,value in pairs({low=true,grounded=false,jumpTime=0.1,slideBuffer=0.1}) do
+	for key,value in pairs({low=true,grounded=false,jumpTime=0.1}) do
 		local old = b[key]
 		b[key]=value
 		assert(not dash(b,forward) and b.dashLock==0)
@@ -217,8 +269,8 @@ for _,up in ipairs({x,y,z,x*(-1),y*(-1),z*(-1),vec(0.6,0.8,0)}) do
 	local diagonal = (forward+forward:Cross(up)).Unit
 	assert(dash(b,(diagonal+up).Unit))
 	near(b.vel:Dot(up),0)
-	near(b.vel:Dot(diagonal),44)
+	near(b.vel:Dot(diagonal),56)
 	assert(b.dashLock==1.25 and not dash(b,forward))
-	near(run(b.vel,diagonal,0.4,60,true).Magnitude,28)
+	near(run(b.vel,diagonal,0.6,60,true).Magnitude,28)
 end
 print("PASS dash heading, projection, cooldown, invalid vectors, action conflicts and sprint recovery")
