@@ -1,20 +1,30 @@
 # Multiplayer run-onset animation — candidate from 2d3007c
 
-**Status:** the hitch persisted in manual testing through `fad8c30`.
-The stride-resume candidate needs Studio verification. Keep
+**Status:** the hitch persisted in manual testing through `bb75bc5`.
+The controller and cadence changes need Studio verification. Keep
 `main` at 2d3007c until accepted. `chase-foundation` is preserved and deferred.
 Use the existing `tests/authority.project.json` multiplayer place.
 
 ## Run restart follow-up on movement-sprint
 
-The tester confirmed shorter recharge but still saw the hitch with the
-faster blend. The adapter still called Stop at rest and Play on restart.
-This candidate instead pauses the run loop at its current phase and fades
-to 0.0001 weight while idle. It restores weight and speed on re-entry.
-The current track is looked up again on both peers. An absent or stopped
-track still starts normally. The pair probes ignore the resting loop.
-The first start after spawn still requires playback and can differ from
-subsequent starts. Check for a frozen idle pose, foot slip and jumps from rest.
+Run check #4 on the paused-stride candidate showed a loaded clip in 16 ms,
+a 19 ms maximum frame gap, no gait exits or missing frames, one counted
+track and 19 changes of track handle in 750 ms. Prediction was unavailable.
+The old probe skipped rewind checks across those changes. Handle changes
+alone cannot identify animation restarts or prove a correction.
+
+Removed the paused loop. Idle now stops the previous gait again. The trial
+server disables Humanoid auto-rotation and state evaluation at spawn to
+match the owner. Previously only the client explicitly disabled them.
+Default Animate remains present for idle. The ground solver, input and
+cooldowns are unchanged. Verify idle, respawn and observer motion in Studio.
+
+During driven runs the adapter rounds only playback rate to 1/8× steps,
+with a 0.875× minimum. It reads Speed on the current track before adjusting
+it. In the fake rig, increasing from 20 to 28 studs/s takes four speed
+writes, followed by none at steady speed. Nineteen replacement tracks
+already at target speed require no playback writes. Check for uneven
+cadence while accelerating. These tests cannot establish a visual fix.
 
 ### Temporary Practice readout
 
@@ -28,14 +38,13 @@ It samples the first 750 ms of each grounded run request, stays visible for
 - Gait exits count observed transitions out of run. Missing counts run
   frames without a loaded, active run clip. Peak tracks excludes Core,
   Idle and fading-out targets. More than one warrants checking overlap.
-- Swaps and rewinds flag track replacements and possible phase jumps.
-  A natural loop or resimulation can also trigger them. Prediction counts
-  local-root events versus all Misprediction events in the window. An
-  unavailable signal shows n/a. Coincidence alone does not establish cause.
+- Swaps count handle changes. Rewinds flag phase drops over 3% of a cycle
+  between consecutive loaded samples, including across swaps. Wraps and
+  jumps are ambiguous near the end of the loop. Rollbacks count client-wide
+  RunService.Rollback events. The count cannot attribute a correction to
+  a particular character. An unavailable signal shows n/a.
 
-Offline tests preserve phase across five complete restarts, recover from
-a lost resting track and exercise idle to walk or jump. Remove the temporary
-readout once the issue is isolated. No change to physics or cooldowns.
+Remove the temporary readout once the issue is isolated.
 
 ### Earlier candidates
 
@@ -44,8 +53,8 @@ on most restarts while travel felt continuous. This also happened after
 spawn. There is no paired track or correction trace for that report.
 
 At 60 Hz, full input from rest yields about 2.58 studs/s on tick one.
-The old run rate started at 0.4× and the idle blend took 120 ms. The new
-candidate uses a 60 ms idle-to-run fade and a 0.85× minimum while requesting
+The old run rate started at 0.4× and the idle blend took 120 ms. The earlier
+candidate used a 60 ms idle-to-run fade and a 0.85× minimum while requesting
 run speed. Release, walking, airborne transitions and the 1.75× cap are
 unchanged. Check for foot slip when pushing obliquely into obstacles.
 The solver, live track lookup and controller ownership are unchanged.
@@ -78,7 +87,7 @@ locally and on the observer, comparing the speed readout and avatar motion.
   retained (Roblox can replace tracks during replay). No cached track handles,
   new network state, or physics changes. `MotionClip` stays a root attribute.
   A stopped/missing track is replayed/recovered; a live playing track is not
-  restarted. Initial playback uses the actual speed ratio. Engine rollback
+  restarted. Initial playback uses the selected cadence. Engine rollback
   could independently cause visual stutter, but has not been reproduced here.
   Stock Animate interference, asset loading and phase changes remain possible.
 
@@ -92,8 +101,7 @@ Roblox guidance: https://create.roblox.com/docs/projects/server-authority/techni
   braking, jump/fall, same-ID gait transition, active/replaced/missing track,
   initial playback speed, loop and priority). This is Lua-compatible behavior
   testing, not Roblox API or visual validation.
-- PASS: baseline tree matches GitHub 2d3007c; shared movement source and both
-  Rojo project mappings unchanged. Static integration/diff checks.
+- PASS: shared movement code and both Rojo project mappings match bb75bc5.
 - Pending: Rojo build, Luau/Roblox runtime, manual and automated two-client
   tests (Studio, Rojo and Luau tooling unavailable in this workspace).
 

@@ -82,10 +82,12 @@ local function inspectOnset(probe)
 		probe.run += 1
 		local phase = live.TimePosition / live.Length
 		if probe.track and probe.track ~= live then probe.replacements += 1 end
-		if probe.track == live and probe.phase and probe.phase < 0.85 and phase < probe.phase - 0.15 then
+		if probe.phase and probe.phase < 0.85 and phase < probe.phase - 0.03 then
 			probe.rewinds += 1
 		end
 		probe.track, probe.phase = live, phase
+	else
+		probe.track, probe.phase = nil, nil
 	end
 end
 local function onsetReport(name, probe)

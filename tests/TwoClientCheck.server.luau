@@ -32,6 +32,11 @@ sync.OnServerEvent:Connect(function(player, event, result, own, peer)
 	elseif event == "route" and phase == "route" then
 		local other = if player == pair[1] then pair[2] else pair[1]
 		local root = player.Character.PrimaryPart
+		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.AutoRotate or humanoid.EvaluateStateMachine then
+			finish("FAIL server Humanoid controller still active")
+			return
+		end
 		local here = (own - root.Position).Magnitude
 		local there = (peer - other.Character.PrimaryPart.Position).Magnitude
 		local errorStuds = math.max(here, there)

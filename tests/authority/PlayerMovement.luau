@@ -65,6 +65,10 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		-- Fixed hider preset until a match service owns roles.
 		role = "Hider"
 		root.Anchored = true
+		-- Match the owning client's custom controller. The server should
+		-- not independently evaluate default walking, falling or facing.
+		humanoid.AutoRotate = false
+		humanoid.EvaluateStateMachine = false
 		root:SetAttribute("TrialPreset", serverPreset)
 		root:SetAttribute("TrialRole", role)
 		root:SetAttribute("BodyHeight", math.max(2.45, humanoid.HipHeight + root.Size.Y * 0.5))

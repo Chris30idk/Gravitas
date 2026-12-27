@@ -4,9 +4,7 @@ local TrialAnimation = {}
 local fade = 0.12
 local runThreshold = 13
 local runStartFade = 0.06
-local minDrivenRunRate = 0.85
--- Near zero keeps the paused loop available without a visible running pose.
-local restingWeight = 0.0001
+local minDrivenRunRate = 0.875
 
 -- Full-speed ground input should start the run clip on the first moving tick,
 -- not play a walk for the few acceleration ticks below 12 studs/s. Preserve
@@ -40,19 +38,12 @@ function TrialAnimation.step(root, humanoid, body, wish)
 	local state = TrialAnimation.select(previous, body.grounded, vertical, speed, requestedSpeed)
 	local clip = clipFor(clips, state)
 	if previous ~= state then
-		-- At rest the previous run can still exist. Resolve the current handle
-		-- after rollback, including when idle leads straight into a jump.
-		local old = clipFor(clips, previous == "" and "run" or previous)
+		local old = clipFor(clips, previous)
 		-- Some avatars use the same asset for walk and run. Do not stop and
 		-- immediately restart the same track when only its gait changes.
 		if old and (not clip or old.AnimationId ~= clip.AnimationId) then
 			local track = animator:GetTrackByAnimationId(old.AnimationId)
-			if track and previous == "run" and state == "" and track.IsPlaying then
-				track:AdjustSpeed(0)
-				track:AdjustWeight(restingWeight, fade)
-			elseif track and (previous ~= "" or track.WeightTarget < 0.001) then
-				track:Stop(fade)
-			end
+			if track then track:Stop(fade) end
 		end
 		root:SetAttribute("MotionClip", state)
 	end
@@ -66,12 +57,15 @@ function TrialAnimation.step(root, humanoid, body, wish)
 		-- cadence during fast landings instead of matching flight speed.
 		local maxRate = 1.7
 		if state == "run" and body.rules.SprintBonus > 0 then maxRate = 1.75 end
-		rate = math.clamp(speed / nominal, 0.4, maxRate)
+		-- Stable 1/8x cadence steps during the sprint ramp. Keep walk and
+		-- braking continuous, and never round the actual movement velocity.
+		rate = speed / nominal
 		-- Avoid a slow-motion first stride while the body accelerates. Keep
 		-- actual braking cadence on release and leave analog walks alone.
 		if state == "run" and requestedSpeed >= runThreshold then
-			rate = math.max(rate, minDrivenRunRate)
+			rate = math.max(math.floor(rate * 8 + 0.5) / 8, minDrivenRunRate)
 		end
+		rate = math.clamp(rate, 0.4, maxRate)
 		-- Keep default idle at its lower priority; our ground gait owns motion.
 		if track.Priority ~= Enum.AnimationPriority.Movement then track.Priority = Enum.AnimationPriority.Movement end
 		if not track.Looped then track.Looped = true end
@@ -79,10 +73,7 @@ function TrialAnimation.step(root, humanoid, body, wish)
 	if not track.IsPlaying then
 		local startingRun = previous == "" and state == "run"
 		track:Play(startingRun and runStartFade or fade, 1, rate)
-	elseif body.grounded then
-		if track.WeightTarget < 0.001 then
-			track:AdjustWeight(1, state == "run" and runStartFade or fade)
-		end
+	elseif body.grounded and math.abs(track.Speed - rate) > 0.0001 then
 		track:AdjustSpeed(rate)
 	end
 end

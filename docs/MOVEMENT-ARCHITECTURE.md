@@ -57,8 +57,8 @@ Release brakes at 180 studs/s² and opposing input at 210. Above sprint speed
 plus one stud/s, existing landing braking takes precedence. A blocked player
 cannot accumulate sprint. Carried momentum can return a player to sprint sooner.
 Jump and snap launch reuse the current velocity. Air steering still uses base
-speed for headroom. The run track keeps playing with cadence scaled by actual
-tangent speed up to 1.75x.
+speed for headroom. The run track keeps playing during acceleration. Driven run cadence
+uses 1/8x playback steps up to 1.75x. Physical velocity remains continuous.
 
 Both peers derive speed from validated Travel and the existing Velocity snapshot.
 No sprint input, timer, extra replication or client-supplied speed. The movement
