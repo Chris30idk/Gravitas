@@ -130,6 +130,16 @@ for _, lane in ipairs({
 	assert(body:dash(wish), "Simultaneous dash rejected")
 	body:advance(1/60, wish, true)
 	assert(body.low and body.vel:Dot(wish) > 43 and body.vel.Magnitude <= 44.01, "Q+C carry")
+	-- A C queued during recovery leaves the burst intact until slide entry.
+	body:reset(origin + up * (2.887 + runner.Skin))
+	body.up, body.grounded, body.slideLock = up, true, 0.08
+	Slide.request(body)
+	assert(body:dash(wish), "Dash during slide recovery rejected")
+	body:advance(1/60, wish, true)
+	assert(not body.low and body.slideBuffer > 0 and body.vel:Dot(wish) > 55, "Queued C cut dash burst")
+	for _ = 1, 4 do body:advance(1/60, wish, true) end
+	assert(body.low and body.slideBuffer == 0 and body.vel:Dot(wish) > 43
+		and body.vel.Magnitude <= 44.01, "Buffered Q+C carry")
 	-- Q can exit a slide after clearance and immediately chain to jump.
 	body.dashLock = 0
 	assert(body:dash(wish) and not body.low, "Slide to dash")

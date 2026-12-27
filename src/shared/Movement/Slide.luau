@@ -1,4 +1,6 @@
 -- Gravity-relative trial stance. All mutable state lives on the motion snapshot.
+local Dash = require(script.Parent.Dash)
+
 local Slide = {}
 
 function Slide.restoreHeight(body, low)
@@ -42,6 +44,8 @@ function Slide.enter(body, incoming, wish)
 	local up = body.up
 	local tangent = body.vel - up * body.vel:Dot(up)
 	local speed = tangent.Magnitude
+	-- Apply the burst ceiling to ground entry only when committing the slide.
+	if not incoming and Dash.active(body) then speed = math.min(speed, rules.DashCarry) end
 	local redirect = math.min((incoming or 0) * rules.SlideRedirect, rules.SlideCarryCap)
 	-- A fresh, timed Snap catch can use impact energy during slide recovery.
 	-- It never grants another ground push while the ordinary slide is locked.

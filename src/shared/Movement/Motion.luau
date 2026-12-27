@@ -104,8 +104,7 @@ end
 function Motion:step(dt, wish, sprint)
 	local up = self.up
 	self.cooldown = math.max(0, self.cooldown - dt)
-	-- The extra burst belongs to the ground. A chain takes only carry speed.
-	if self.jumpTime > 0 or self.slideBuffer > 0 then Dash.release(self) end
+	if self.jumpTime > 0 then Dash.release(self) end
 	self.grace = if self.grounded then self.rules.Grace else math.max(0, self.grace - dt)
 	if self.rules.SlideDuration > 0 then Slide.prepare(self, dt, World) end
 	if not self.low and self.jumpTime > 0 and self.grace > 0 then

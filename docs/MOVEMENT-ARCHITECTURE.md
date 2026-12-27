@@ -153,7 +153,9 @@ zero. The multiplayer presets use the same parameters. There are no roles
 or loadouts required to test this move.
 
 - A Slide press buffers for 120 ms, including when the ground lock has
-  less than 120 ms remaining. Holding cannot retrigger. The lock lasts
+  less than 120 ms remaining. A queued C leaves the dash burst intact.
+  The dash carry cap applies when the ground slide starts. Holding cannot
+  retrigger. The lock lasts
   1.15 s from entry, including after a jump. A fresh C during Snap flight
   can catch a fast impact even while locked, without an extra ground boost.
 - At 18 studs/s or more along a surface, add up to 9 studs/s along travel
@@ -198,7 +200,10 @@ held input, six directions, inclined support, snap cancellation and respawn.
 Studio verification pending. Run SharedChecks, then the [three pair
 routes](../README.md#multiplayer-trial) at baseline and with 50 ms delay
 each way, 10 ms jitter and 0.5% loss. Check early and late jumps, held C,
-landing buffers, reversals and right-click during slides in both aim modes. In a
+landing buffers, reversals and right-click during slides in both aim modes.
+On open ground, slide without dashing, then press Q+C just before C recovers.
+The avatar should start the dash standing and lower as soon as the slide is ready.
+Compare with Q by itself at the same point in recovery. In a
 test copy, try a collidable 3.5-stud opening under GravitySnapTestArena.
 Check for blocked expansion and restore on exit. Check avatar clipping
 and observer animation independently of the simulated clearance.

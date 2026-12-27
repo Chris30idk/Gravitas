@@ -87,6 +87,8 @@ as soon as the dash starts. Pressing both at once gives
 you a normal jump. The HUD shows the separate 1.25 s dash cooldown.
 Q commits to the chosen direction for 0.05 s, then allows a small steer.
 Tap Q and C together or in quick succession to carry speed into a low turn.
+If C is buffered just before slide recovery ends, the dash keeps its burst
+until the slide actually starts.
 Tap Q while sliding to stand and dash if there is headroom. Jump early
 to extend your range, or stay low for clearance. Controller X and touch Dash are
 experimental. See [dash checks](docs/MOVEMENT-ARCHITECTURE.md#ground-dash).

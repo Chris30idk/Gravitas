@@ -107,7 +107,11 @@ end
 print("PASS gravity-relative facing: diagonals, release, strafes and reversals at 30/60/120 Hz")
 
 -- Slide module, using the same vector helpers and tuning read above.
-local Slide = dofile("src/shared/Movement/Slide.luau")
+local Dash = dofile("src/shared/Movement/Dash.luau")
+local Slide = assert(loadfile("src/shared/Movement/Slide.luau", "t", setmetatable({
+	script = {Parent = {Dash = Dash}},
+	require = function(module) return module end,
+}, {__index = _G})))()
 local blocked = false
 local world = {sweep=function(_,origin,radius,delta)
 	near(radius,rules.Radius)
@@ -229,13 +233,23 @@ end
 print("PASS slide range, dash carry and bounded landing redirects")
 print("PASS slide entry, early/expired buffers, steering, lockout, momentum, blocked clearance and jump priority")
 
--- Buffered C just before recovery must fire when the ground lock expires.
+-- Buffered C preserves the dash burst until the ground lock expires.
 local buffered=runner(y,x,28)
 buffered.slideLock=0.09
 Slide.request(buffered)
-assert(buffered.slideBuffer>0)
-for i=1,12 do Slide.prepare(buffered,1/120,world) end
-assert(buffered.low and buffered.slideLock>1)
+assert(buffered.slideBuffer>0 and Dash.start(buffered,x))
+local dt=1/120
+for _=1,10 do
+	local before=buffered.vel.Magnitude
+	Slide.prepare(buffered,dt,world)
+	assert(not buffered.low and buffered.slideBuffer>0 and before>rules.DashCarry)
+	near(buffered.vel.Magnitude,before)
+	buffered.vel=assert(Dash.advance(buffered,buffered.vel,x,dt))
+	buffered.dashLock=buffered.dashLock-dt
+end
+Slide.prepare(buffered,dt,world)
+assert(buffered.low and buffered.slideLock>1 and buffered.slideBuffer==0)
+near(buffered.vel.Magnitude,rules.DashCarry)
 
 -- An ordinary fall cannot refresh the slide lock. Snap must be fast enough.
 local blockedLanding=runner(y,x,0)
@@ -251,7 +265,7 @@ assert(Slide.enter(blockedLanding,80,x) and blockedLanding.low)
 near(blockedLanding.vel.x,40)
 print("PASS late slide buffer and Snap-only recovery catch")
 
-local dash = dofile("src/shared/Movement/Dash.luau").start
+local dash = Dash.start
 assert(rules.DashSpeed==56 and rules.DashCooldown==1.25)
 for _,up in ipairs({x,y,z,x*(-1),y*(-1),z*(-1),vec(0.6,0.8,0)}) do
 	local forward = math.abs(up:Dot(z))<0.9 and z or x
