@@ -61,9 +61,30 @@ tests retain the competitive 5 s recharge to check early snap rejection.
 The server moves each root,
 the owning client predicts, and observers see replicated motion. No tags or rounds yet.
 
+### Windows live updates
+
+On `movement-sprint`, stop any old Rojo server on port 34873. Double-click
+**Start Gravitas.cmd** in the checkout and keep the window open. In your
+multiplayer place copy, connect Rojo to **GravitasTrial** at `localhost:34873`.
+Wait for the watcher's commit number and let Rojo finish syncing before Play.
+Restart Play after an update. Ctrl+C stops the session. No startup task is installed.
+
+The launcher uses Git for Windows, existing GitHub credentials and Rojo on PATH.
+It checks `origin/movement-sprint` every eight seconds plus fetch time. Only clean
+fast-forwards are applied. The launcher accepts either `.git` or `.gravitas-git`.
+Local edits, new non-ignored files or Git operations pause updates. Untracked
+Studio saves and locks at the project root are fine. Git cannot see unsaved
+Studio edits, so save the map separately. Stop the launcher before switching branches.
+
+If paused, check Git status. Resolve local changes yourself, then the watcher
+will retry. A diverged branch, launcher change or incoming place file requires
+manual review. If fetching keeps failing, check your network and GitHub sign-in.
+The launcher never commits, pushes or publishes. To test its Git behavior
+in disposable checkouts, run `bash tests/LiveSyncChecks.sh` in Git Bash.
+
 ### Automatic sprint candidate
 
-For live sync from this checkout, use `rojo serve tests/authority.project.json --port 34873`
+For manual sync without the launcher, use `rojo serve tests/authority.project.json --port 34873`
 and check that the plugin says **GravitasTrial**. The default **Gravitas**
 session is the local playground. The Studio window title can differ from both.
 Save your hand-built place separately before switching configurations. Check
