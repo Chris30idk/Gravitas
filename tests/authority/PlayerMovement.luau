@@ -4,6 +4,7 @@ local movement = game.ReplicatedStorage.Shared.Movement
 local Motion = require(movement.Motion)
 local Rules = require(movement.Rules)
 local World = require(movement.World)
+local TrialAnimation = require(script.Parent.TrialAnimation)
 local zero = Vector3.zero
 local params, spawnPad
 local PlayerMovement = {}
@@ -43,38 +44,6 @@ local function commit(root, body, facing)
 	root:SetAttribute("QueueLife", if q then q.life else 0)
 	root:SetAttribute("Point", if q then q.point else zero)
 	root:SetAttribute("Normal", if q then q.normal else zero)
-end
-
--- The engine may replace tracks on rollback. Look up the live track each tick.
-local function animate(root, humanoid, body)
-	local animator = humanoid:FindFirstChildOfClass("Animator")
-	local clips = root.Parent:FindFirstChild("Animate")
-	if not animator or not clips then return end
-	local vertical = body.vel:Dot(body.up)
-	local speed = (body.vel - body.up * vertical).Magnitude
-	local state = ""
-	if not body.grounded then
-		state = if vertical > 3 then "jump" else "fall"
-	elseif speed > 0.8 then
-		state = if speed > 12 then "run" else "walk"
-	end
-	local previous = root:GetAttribute("MotionClip") or ""
-	if previous ~= state then
-		local group = clips:FindFirstChild(previous)
-		local clip = group and group:FindFirstChildOfClass("Animation")
-		local track = clip and animator:GetTrackByAnimationId(clip.AnimationId)
-		if track then track:Stop(0.12) end
-		root:SetAttribute("MotionClip", state)
-	end
-	if state == "" then return end
-	local group = clips:FindFirstChild(state)
-	local clip = group and group:FindFirstChildOfClass("Animation")
-	if not clip or clip.AnimationId == "" then return end
-	local track = animator:GetTrackByAnimationId(clip.AnimationId) or animator:LoadAnimation(clip)
-	if not track.IsPlaying then track:Play(0.12) end
-	if body.grounded then
-		track:AdjustSpeed(math.clamp(speed / (if state == "run" then 16 else 8), 0.4, 1.7))
-	end
 end
 
 function PlayerMovement.step(root, humanoid, context, dt)
@@ -130,7 +99,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	end
 	if wish.Magnitude > 0.05 then facing = wish.Unit end
 	commit(root, body, facing)
-	animate(root, humanoid, body)
+	TrialAnimation.step(root, humanoid, body, wish)
 end
 
 return PlayerMovement

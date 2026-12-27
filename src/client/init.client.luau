@@ -58,8 +58,10 @@ local function run(character, root, humanoid)
 	local avatarFrame = yaw
 	local camera = SnapView.new(yaw * CFrame.Angles(pitch, 0, 0))
 	local boom = zoom
-	local locomotion = Locomotion.new(character, humanoid)
-	connect(Run.PreSimulation, function() locomotion:pose() end)
+	-- Trial animation is owned by the fixed-step adapter. Never write local
+	-- procedural joint poses over a predicted or fading Animator track.
+	local locomotion = if not trial then Locomotion.new(character, humanoid) else nil
+	if locomotion then connect(Run.PreSimulation, function() locomotion:pose() end) end
 	local inputDelta, stick = Vector2.zero, Vector2.zero
 	local mouseDelta = Vector2.zero
 	local windowFocused = true
@@ -250,7 +252,7 @@ local function run(character, root, humanoid)
 		local wish = yaw.RightVector * move.X - yaw.LookVector * move.Z
 		if wish.Magnitude > 1 then wish = wish.Unit end
 		if trial then trial:send(wish, paused) else body:advance(dt, wish) end
-		locomotion:update(body, tangent(body.pos - before, body.up).Magnitude, dt, trial ~= nil)
+		if locomotion then locomotion:update(body, tangent(body.pos - before, body.up).Magnitude, dt) end
 		if not trial and (body.pos - spawnPad.Position).Magnitude > 165 then reset() end
 		if body.impact > 18 then
 			kick = math.min(1, body.impact / 90)
@@ -294,7 +296,7 @@ local function run(character, root, humanoid)
 		Actions:UnbindAction("Home")
 		Actions:UnbindAction("GravitasMouseLock")
 		for _, connection in scope do connection:Disconnect() end
-		locomotion:destroy()
+		if locomotion then locomotion:destroy() end
 		hud:destroy()
 		Input.MouseBehavior, Input.MouseIconEnabled = previous.behavior, previous.cursor
 		workspace.CurrentCamera.CameraType = previous.mode

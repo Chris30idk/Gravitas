@@ -34,7 +34,7 @@ function Locomotion:load(state)
 	return track
 end
 
-function Locomotion:update(body, distance, dt, simulated)
+function Locomotion:update(body, distance, dt)
 	local speed = if dt > 0 then math.min(distance / dt, 32) else 0
 	self.speed += (speed - self.speed) * (1 - math.exp(-22 * dt))
 	local state
@@ -42,17 +42,6 @@ function Locomotion:update(body, distance, dt, simulated)
 		state = if body.vel:Dot(body.up) > 3 then "jump" else "fall"
 	elseif self.speed > 0.8 then
 		state = if self.speed > (if self.state == "run" then 10 else 13) then "run" else "walk"
-	end
-	if simulated then
-		-- The trial starts tracks inside the rollback-aware simulation.
-		local animator = self.humanoid:FindFirstChildOfClass("Animator")
-		local clips = self.character:FindFirstChild("Animate")
-		local group = state and clips and clips:FindFirstChild(state)
-		local clip = group and group:FindFirstChildOfClass("Animation")
-		local track = animator and clip and animator:GetTrackByAnimationId(clip.AnimationId)
-		self.state = if track and track.IsPlaying and track.Length > 0 then nil else state
-		self.phase += distance * 0.68
-		return
 	end
 	local track = state and self:load(state)
 	if self.active ~= track then

@@ -18,10 +18,16 @@ local initial = root:GetAttribute("LaunchId")
 local origin = root.Position
 -- Studio can stall while opening the two client windows. Start the pulse
 -- on the frame which actually feeds input, not when the binding is created.
-local start, predictedAt, recoveredAt
+local start, predictedAt, recoveredAt, lastFrame
+local largestGap, initialStatus = 0, "unknown"
 run:BindToRenderStep("TestCorrection", Enum.RenderPriority.Last.Value, function()
 	local now = os.clock()
-	start = start or now
+	if not start then
+		start = now
+		initialStatus = tostring(run:GetPredictionStatus(root))
+	end
+	if lastFrame then largestGap = math.max(largestGap, now - lastFrame) end
+	lastFrame = now
 	if now - start < 0.09 then context.Target.Feed:Fire(point) end
 	local launch = root:GetAttribute("LaunchId")
 	if launch > initial then
@@ -34,8 +40,10 @@ end)
 repeat task.wait() until start and os.clock() - start >= 1.5
 run:UnbindFromRenderStep("TestCorrection")
 wall:Destroy()
-assert(predictedAt, "No predicted launch observed")
-assert(root:GetAttribute("LaunchId") == initial, "Launch did not roll back")
-assert(root:GetAttribute("Recharge") == 0, "Rejected snap spent cooldown")
-assert(recoveredAt and (root.Position - origin).Magnitude < 0.05, "Did not converge at spawn")
-return string.format("Prediction corrected in %.0f ms", (recoveredAt - predictedAt) * 1000)
+local timing = string.format("prediction status %s, input-to-launch %s, max render gap %.0f ms", initialStatus,
+	if predictedAt then string.format("%.0f ms", (predictedAt - start) * 1000) else "none", largestGap * 1000)
+assert(predictedAt, "No predicted launch observed; " .. timing)
+assert(root:GetAttribute("LaunchId") == initial, "Launch did not roll back; " .. timing)
+assert(root:GetAttribute("Recharge") == 0, "Rejected snap spent cooldown; " .. timing)
+assert(recoveredAt and (root.Position - origin).Magnitude < 0.05, "Did not converge at spawn; " .. timing)
+return string.format("Prediction corrected in %.0f ms; %s", (recoveredAt - predictedAt) * 1000, timing)

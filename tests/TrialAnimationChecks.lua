@@ -1,0 +1,70 @@
+-- Offline tests of actual animation adapter (Lua 5.3+/texlua with fake rig).
+-- Run from repository root; engine track replication/visual quality require Studio.
+local Animation = dofile("tests/authority/TrialAnimation.luau")
+local select = Animation.select
+assert(select("", true, 0, 0, 20) == "")
+local previous = ""
+for _, speed in ipairs({2.58, 5.16, 7.75, 10.33, 12.92, 15.5, 20, 11.9, 10.1}) do
+	previous = select(previous, true, 0, speed, 20)
+	assert(previous == "run", "Full input must not start with walk")
+end
+for _, speed in ipairs({9, 4, 1}) do assert(select("run", true, 0, speed, 0) == "run") end
+assert(select("run", true, 0, 0.8, 0) == "")
+assert(select("", true, 0, 4, 6) == "walk")
+assert(select("run", true, 0, 11, 8) == "run")
+assert(select("run", true, 0, 9.9, 8) == "walk")
+assert(select("walk", true, 0, 12, 8) == "walk")
+assert(select("run", false, 4, 10, 20) == "jump")
+assert(select("jump", false, 3, 10, 20) == "fall")
+
+Enum = {AnimationPriority = {Movement = "Movement"}}
+math.clamp = math.clamp or function(x, lo, hi) return math.max(lo, math.min(x, hi)) end
+local mt = {}
+local function vec(x,y,z)
+	return setmetatable({x=x,y=y,z=z,Magnitude=math.sqrt(x*x+y*y+z*z),Dot=function(a,b) return a.x*b.x+a.y*b.y+a.z*b.z end}, mt)
+end
+mt.__sub = function(a,b) return vec(a.x-b.x,a.y-b.y,a.z-b.z) end
+mt.__mul = function(a,b) return vec(a.x*b,a.y*b,a.z*b) end
+local ids = {walk="w",run="r",jump="j",fall="f"}
+local clips = {FindFirstChild=function(_,name)
+	if ids[name] then return {FindFirstChildOfClass=function() return {AnimationId=ids[name]} end} end
+end}
+local tracks, loads = {}, 0
+local function newTrack()
+	local track = {plays=0, stops=0, IsPlaying=false, Looped=false, Priority="Core"}
+	function track:Play(_,_,rate) self.plays=self.plays+1; self.IsPlaying=true; self.rate=rate end
+	function track:Stop() self.stops=self.stops+1; self.IsPlaying=false end
+	function track:AdjustSpeed(rate) self.rate=rate end
+	return track
+end
+local animator = {GetTrackByAnimationId=function(_,id) return tracks[id] end, LoadAnimation=function(_,clip)
+	loads=loads+1; local t=newTrack(); tracks[clip.AnimationId]=t; return t
+end}
+local humanoid = {FindFirstChildOfClass=function() return animator end}
+local root = {Parent={FindFirstChild=function() return clips end},GetAttribute=function(self) return self.state end,SetAttribute=function(self,_,state) self.state=state end}
+local function step(speed,wish,grounded,vertical)
+	Animation.step(root,humanoid,{vel=vec(speed,vertical or 0,0),up=vec(0,1,0),grounded=grounded ~= false,rules={Speed=20}},vec(wish,0,0))
+end
+step(2.58,1)
+local run=tracks.r
+assert(root.state=="run" and loads==1 and not tracks.w and run.plays==1 and run.rate==0.4 and run.Looped and run.Priority=="Movement")
+for _,speed in ipairs({5,8,12,14,20,20}) do step(speed,1) end
+assert(run.plays==1 and run.stops==0 and run.rate==1.25 and loads==1)
+-- Engine rollback can replace the active track. Resolve live handle, do not use stale one.
+tracks.r=newTrack(); tracks.r.IsPlaying=true
+step(20,1)
+assert(tracks.r.plays==0 and tracks.r.rate==1.25 and run.plays==1)
+tracks.r=nil; step(20,1); assert(loads==2 and tracks.r.plays==1)
+run=tracks.r
+step(0,0); assert(root.state=="" and run.stops==1)
+step(4,.3); assert(root.state=="walk" and tracks.w.plays==1)
+step(11,1); assert(root.state=="run" and tracks.w.stops==1)
+step(20,1,false,12); assert(root.state=="jump" and tracks.j.IsPlaying)
+step(20,1,false,-3); assert(root.state=="fall" and tracks.j.stops==1)
+step(15,1); assert(root.state=="run" and tracks.f.stops==1)
+step(0,0)
+-- Shared walk/run animation asset must not be stopped/restarted at gait change.
+ids.walk="r"; step(4,.3); local count=tracks.r.plays; local stops=tracks.r.stops
+step(14,1); assert(root.state=="run" and tracks.r.plays==count and tracks.r.stops==stops)
+step(0,0); assert(tracks.r.stops==stops+1)
+print("PASS trial animation: onset, analog gait, hysteresis, speed, transitions, live handle replacement, shared asset")

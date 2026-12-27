@@ -54,7 +54,7 @@ Touch and controller input are experimental.
 
 Build from the project root with `rojo build tests/authority.project.json -o Gravitas-Trial.rbxlx`.
 Open that local file separately in Studio. Keep the default Rojo server disconnected
-from the trial. Start **Server & Clients** with two players for a manual chase.
+from the trial. Start **Server & Clients** with two players for manual movement tests.
 Both use Hider settings (5 s recharge, no R reset). The server moves each root,
 the owning client predicts, and observers see replicated motion. No tags or rounds yet.
 
@@ -65,9 +65,10 @@ print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "Gravi
 ```
 
 Check both reports for PASS, final error at most 0.1 studs and a clean respawn.
-Only this test argument enables scripted input. It waits 3 s after support
-before predicting a snap to a temporary client-only wall. For an early-spawn
-stress test, change that delay in TwoClientCheck.client.luau to 0.5 s and rebuild.
+The test waits 3 s after support before predicting a snap to a temporary
+client-only wall. Use `"GravitasPairEarly"` instead for a 0.5 s startup stress
+test. Both include local/observer run-onset diagnostics. See
+[animation checks and acceptance matrix](docs/ANIMATION-CHECKS.md).
 For individual checks, run
 `tests/SharedChecks.luau` in Play on either side or `tests/CorrectionCheck.luau`
 in the trial client at rest on the spawn pad with full charge.

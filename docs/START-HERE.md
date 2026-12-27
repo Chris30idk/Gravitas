@@ -2,7 +2,7 @@
 
 Last organized: 2026-12-26. This document reflects the current design discussion and Gravity Snap prototype.
 
-**Current objective:** prove that a gravity-based multiplayer chase is genuinely fun, readable, and fair before committing to a full content pipeline.
+**Current objective:** make the existing multiplayer movement feel excellent, then implement foundational parkour before tagging.
 
 ## Where everything lives
 
@@ -24,11 +24,11 @@ Last organized: 2026-12-26. This document reflects the current design discussion
 
 ## Next session — first achievable milestone
 
-1. Repeat the automated pair check after network changes. Inspect early spawn, buffered corrections, focus, disconnects and cue replay.
-2. Play a manual two-person chase in the trial. Check aim, reversal comfort and observer readability.
-3. Add server-side tag and role assignment, then rounds. Use [roadmap gates 0-2](ROADMAP.md) before adding parkour.
+1. Accepted baseline `main` at `2d3007c`; run-onset animation candidate on a separate Git branch, using the existing multiplayer trial. See [animation checks](ANIMATION-CHECKS.md).
+2. Run `GravitasPair` and `GravitasPairEarly`, verify animation onset and rollback in Studio, and play manual two-person traversal. Keep the default playground intact.
+3. Build slide/slide-jump, vault, wall kick and landing roll incrementally in the multiplayer movement system (roadmap gate 2). Tagging and rounds are deferred; preserve `chase-foundation` without merging it.
 
-Stop adding content if the chase is not enjoyable yet. Use the roadmap's acceptance criteria before expanding.
+Stop expanding mechanics when movement or prediction regresses. Use the roadmap acceptance criteria before advancing.
 
 ## Design status vocabulary
 

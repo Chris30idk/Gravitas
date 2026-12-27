@@ -81,13 +81,13 @@ Ratings are subjective initial estimates (1–10): fun, ease of balancing, imple
 ### First movement additions, in order
 
 1. Powerslide and Slide Jump (test basic slide as universal, enhanced slide-jump as a specialization).
-2. Wall Kick and simple vaulting (wall kick and Gravity Rebound must have distinct triggers).
+2. Simple contextual vaulting, then Wall Kick (wall kick and Gravity Rebound must have distinct triggers).
 3. Landing Roll with a short input timing window (compare to automatic Magnetic Skid; merge if redundant).
 4. Air Brake.
 5. Gravity Rebound.
 6. Dive and Double Jump only if the first additions prove fair.
 
-This order optimizes fun and useful routes, but it comes after a minimally working two-client chase. No full grapple, rail grind, special ceiling crawl, or high-speed slingshot until standard movement and collision are stable.
+This order optimizes fun and useful routes. Begin after the multiplayer movement/animation gate, before tagging or rounds. Validate each action with two clients and delay/loss. No full grapple, rail grind, special ceiling crawl, or high-speed slingshot until standard movement and collision are stable.
 
 ### Example builds to compare
 

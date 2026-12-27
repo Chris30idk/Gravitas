@@ -41,7 +41,7 @@ local runId = animationId(clips.run:FindFirstChildOfClass("Animation"))
 local jumpId = animationId(clips.jump:FindFirstChildOfClass("Animation"))
 repeat task.wait() until own:GetAttribute("Supported")
 -- Isolate steady-state rollback from Studio startup stalls.
-task.wait(3)
+task.wait(sync:GetAttribute("CorrectionWarmup") or 3)
 local corrected, detail = pcall(require, game.ReplicatedStorage.CorrectionCheck)
 if not corrected then warn(detail) end
 local started, side
@@ -52,7 +52,51 @@ sync:FireServer("ready")
 repeat task.wait() until started
 local saw = {correction = corrected}
 local peakPing = 0
+-- Diagnostic only: track replacements/phase reversals can be legitimate
+-- reconciliation or looping. Observe both local and remote rigs without
+-- changing any animation, physics, or input timing.
+local function onsetProbe(root)
+	local rigAnimator = root.Parent.Humanoid:FindFirstChildOfClass("Animator")
+	local rigClips = root.Parent:FindFirstChild("Animate")
+	local group = rigClips and rigClips:FindFirstChild("run")
+	local clip = group and group:FindFirstChildOfClass("Animation")
+	return {root = root, animator = rigAnimator, id = animationId(clip), transitions = 0,
+		walk = 0, run = 0, replacements = 0, rewinds = 0, duplicates = 0}
+end
+local localProbe, remoteProbe = onsetProbe(own), onsetProbe(remote)
+local function inspectOnset(probe)
+	local state = probe.root:GetAttribute("MotionClip") or ""
+	if probe.state ~= nil and state ~= probe.state then probe.transitions += 1 end
+	probe.state = state
+	if state == "walk" then probe.walk += 1 end
+	if not probe.animator or not probe.id then return end
+	local count, live = 0, nil
+	for _, track in probe.animator:GetPlayingAnimationTracks() do
+		if track.IsPlaying and track.Length > 0 and animationId(track.Animation) == probe.id then
+			count += 1
+			live = track
+		end
+	end
+	if count > 1 then probe.duplicates += 1 end
+	if live then
+		probe.run += 1
+		local phase = live.TimePosition / live.Length
+		if probe.track and probe.track ~= live then probe.replacements += 1 end
+		if probe.track == live and probe.phase and probe.phase < 0.85 and phase < probe.phase - 0.15 then
+			probe.rewinds += 1
+		end
+		probe.track, probe.phase = live, phase
+	end
+end
+local function onsetReport(name, probe)
+	return string.format("%s onset: gait changes=%d walk frames=%d run frames=%d handle changes=%d phase reversals=%d duplicate frames=%d",
+		name, probe.transitions, probe.walk, probe.run, probe.replacements, probe.rewinds, probe.duplicates)
+end
 local function sample(t)
+	if t >= 0 and t < 1.2 then
+		inspectOnset(localProbe)
+		inspectOnset(remoteProbe)
+	end
 	local up, pos = remote.CFrame.UpVector, remote.Position
 	local launches = remote:GetAttribute("LaunchId")
 	if t >= 0 and t < 1.5 and pos.X * side < -4 then saw.run = true end
@@ -94,14 +138,16 @@ end
 saw.self = finished(own)
 saw.ceiling = finished(remote)
 saw.predicted = Run:GetPredictionStatus(own) == Enum.PredictionStatus.Predicted
+saw.ownRunClip = localProbe.run > 0
 local missing = {}
-for _, key in {"correction","run","wall","jump","cooldown","runClip","jumpClip","ceiling","self","predicted"} do
+for _, key in {"correction","run","wall","jump","cooldown","runClip","ownRunClip","jumpClip","ceiling","self","predicted"} do
 	if not saw[key] then table.insert(missing,key) end
 end
 local result = if #missing == 0 then "PASS" else "MISS " .. table.concat(missing, ",")
 label.Text = string.format("%s watching %s  %s\nSelf %s\nPeer %s  Peak ping %.0f ms",
 	player.Name, other.Name, result, tostring(own.Position), tostring(remote.Position), peakPing)
 label.Text ..= "  " .. tostring(detail)
+label.Text ..= "\n" .. onsetReport("Local", localProbe) .. "\n" .. onsetReport("Remote", remoteProbe)
 print(label.Text)
 sync:FireServer("route", label.Text, own.Position, remote.Position)
 

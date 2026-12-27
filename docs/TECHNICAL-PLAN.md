@@ -12,7 +12,8 @@
 | src/server/init.server.luau | Generates a simplified test chamber in Studio Play when the hand-built model is absent |
 | src/shared/Movement | Motion solver, World queries and validation, immutable Rules presets |
 | tests/authority.project.json | Separate Studio build, Server Authority and automatic test entry points |
-| tests/authority | Fixed simulation, input contexts, rollback state, rig tracks and client presentation adapter |
+| tests/authority | Fixed simulation, input contexts, rollback state, TrialAnimation rig adapter and client presentation adapter |
+| tests/TrialAnimationChecks.lua | Offline gait/track lifecycle checks with mock rig |
 | tests/SharedChecks.luau | Rules, validation, buffer timing, speed and landing checks |
 | tests/MovementChecks.luau | Client Command Bar regression suite for separate simulated movement body, collision and camera transitions |
 | default.project.json | Rojo mapping for shared, server and client scripts and base place configuration |
@@ -75,4 +76,4 @@ When a test is automated, label which state or behavior it covers; automated phy
 
 ## Immediate handoff
 
-Follow [roadmap gates 0 and 1](ROADMAP.md). The next release is V0.3 once there is an independently testable multiplayer chase.
+Follow [roadmap gates 1 and 2](ROADMAP.md): accept animation/prediction stability, then introduce foundational multiplayer parkour. Tagging is deferred on `chase-foundation`.

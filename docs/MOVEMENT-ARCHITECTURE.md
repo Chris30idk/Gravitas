@@ -26,9 +26,9 @@ The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to
 | `Presentation:send` | Travel, Target (world point), Leap via scriptable InputBindings. Camera and device code stay local. |
 | `World.ray / World.sweep -> Hit?` | Query the same static arena solids and spawn. Return distance, point, outward normal and eligibility. Untagged solids still block. |
 | `PlayerMovement.step` | At 60 Hz reconstruct Motion from root attributes, request, consume, advance and commit. The solver stays independent of devices, network and presentation. |
-| `Presentation:read` | Camera, effects and HUD consume predicted state. Trial rig tracks run in the simulation adapter for replication. Observers use replicated motion. |
+| `Presentation:read` | Camera, effects and HUD consume predicted state. Trial rig tracks run in `TrialAnimation.step` inside the simulation adapter for replication. No client procedural joint override in the trial; the playground retains its fallback. Observers use replicated motion. |
 
-**State per life** — position, velocity, unit up, tangent facing, supported and snap-flight flags, body dimensions, cooldown, grace, pending jump, queued snap point and expiry, previous button states. Keep life identity and rules version with each snapshot. Reset queues and cue history on replacement. Derive cosmetic state separately.
+**State per life** — position, velocity, unit up, tangent facing, supported and snap-flight flags, body dimensions, cooldown, grace, pending jump, queued snap point and expiry, previous button states. Keep life identity and rules version with each snapshot. Reset queues and cue history on replacement. Derive cosmetic state separately. The trial stores only its selected gait (`MotionClip`) on the root, not track handles. Resolve the live track on every simulation step; see [animation checks](ANIMATION-CHECKS.md).
 
 **Presets** — Playground reproduces v0.2 and permits practice reset. Competitive starts from the same solver with only the proposed hider/seeker overrides and no manual reset. One cooldown per snap, no charge inventory. Keep timing, assist, acceleration and collision tolerances named. No duplicate client tuning or live balance service yet.
 

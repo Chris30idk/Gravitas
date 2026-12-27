@@ -1,0 +1,75 @@
+# Multiplayer run-onset animation — candidate from 2d3007c
+
+**Status:** code and offline checks complete; Studio acceptance pending. Keep
+`main` at 2d3007c until accepted. `chase-foundation` is preserved and deferred.
+Build the existing `tests/authority.project.json` (Gravitas-Trial.rbxlx), not a
+new gameplay place. No solver, rules, collision, camera, input, or parkour changes.
+
+## Investigation and focused changes
+
+- **Transition:** the original speed-only animation decision played walk from
+  0.8 to 12 studs/s, then stopped it while a 0.12 s fade was still in progress.
+  At 155 studs/s², full input crosses that range within about 0.08 s. The candidate
+  uses requested tangent speed to start run directly once actual motion begins.
+  Analog low speed still selects walk; 10/13 studs/s hysteresis and retaining
+  run during zero-input braking avoid unnecessary transitions.
+- **Controller conflict:** previously, `Locomotion:update(simulated)` estimated
+  gait separately from render displacement and independently wrote joint
+  transforms in PreSimulation if its expected clip was absent/not loaded. This
+  could overwrite correct Animator blending at onset or after reconciliation.
+  The trial now uses only its simulation adapter for custom locomotion; no
+  procedural pose writes. The original playground retains the exact fallback.
+  Trial rigs with missing/unavailable clips now lack that fallback; validating
+  custom-rig loading is deferred. Default Roblox Animate remains available for
+  idle; ground gait tracks explicitly use Movement priority and loop. If an
+  avatar's walk/run IDs match, gait changes do not stop that shared track.
+- **Rollback:** the existing fixed-step integration and live track lookup are
+  retained (Roblox can replace tracks during replay). No cached track handles,
+  new network state, or physics changes. `MotionClip` stays a root attribute.
+  A stopped/missing track is replayed/recovered; a live playing track is not
+  restarted. Initial playback uses the actual speed ratio. Engine rollback
+  could independently cause visual stutter, but has not been reproduced here.
+  Stock Animate interference, asset loading and phase changes remain possible.
+
+Roblox guidance: https://create.roblox.com/docs/projects/server-authority/techniques
+(keep animation logic symmetric and resolve current track handles during replay).
+
+## Validation
+
+- PASS: actual `TrialAnimation` adapter executed with fake rig via
+  `texlua tests/TrialAnimationChecks.lua` (onset, analog input, hysteresis,
+  braking, jump/fall, same-ID gait transition, active/replaced/missing track,
+  initial playback speed, loop and priority). This is Lua-compatible behavior
+  testing, not Roblox API or visual validation.
+- PASS: baseline tree matches GitHub 2d3007c; shared movement source and both
+  Rojo project mappings unchanged. Static integration/diff checks.
+- Pending: Rojo build, Luau/Roblox runtime, manual and automated two-client
+  tests (Studio, Rojo and Luau tooling unavailable in this workspace).
+
+### Studio acceptance (existing multiplayer trial)
+
+1. Rebuild `rojo build tests/authority.project.json -o Gravitas-Trial.rbxlx`.
+   Open after saving/closing the old trial. Start Server & Clients (2). Hold W
+   from rest several times; tap W, stop/restart, reverse, strafe; test analog
+   movement if available. Check both local and observing clients. Repeat on
+   wall/ceiling, after landing and respawn. No visible start hitch, no repeated
+   gait restarts, no stuck animation, and idle/jump/fall still work.
+2. Run from Edit Command Bar:
+   `print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "GravitasPair"))`.
+   Run again under 50 ms delay in each direction, 10 ms jitter, 0.5% loss. Both
+   clients must PASS including local and remote run, existing movement routes,
+   correction and final error <= 0.1 studs. The server now rejects client MISS.
+   Report local/remote gait transitions, walk/run sample counts, track handle
+   replacements, phase reversals and duplicate active run frames. These are
+   diagnostics, not proof of rollback or exact visual quality. A phase wrap,
+   replication delay or engine handle replacement can be benign. If the hitch
+   persists, compare local vs observer, zero vs shaped network, steady vs early
+   spawn, and inspect stock Animate and Animator tracks in Studio.
+3. Repeat with `GravitasPairEarly` (0.5 s after support vs normal 3 s). The
+   correction check still enforces 1.5 s from first input and reports prediction
+   status, input-to-launch, launch-to-recovery and max render gap. Earlier
+   baseline stalls are documented in TECHNICAL-PLAN.md. Root cause/fix remains
+   unverified; no artificial gameplay warmup or threshold relaxation.
+4. Recheck default playground MovementChecks/SharedChecks, Q cooldown and both
+   aim modes, jumps, reversals and camera. Once accepted, proceed to slide and
+   slide jump in the existing movement project. No tagging until parkour gate.

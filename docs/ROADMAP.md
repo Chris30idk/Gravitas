@@ -1,6 +1,6 @@
 # Gravitas — Prioritized development roadmap
 
-The next milestone is **one fun, stable match with a friend**, not a public release.
+The immediate milestone is **fluid, stable multiplayer movement and foundational parkour**. Tagging and matches follow; the longer-term goal remains one fun match with a friend.
 
 Status key: [x] completed or observed in the current prototype; [ ] remaining. Every item below the current checkpoint is planned work, not an accomplished feature.
 
@@ -23,32 +23,31 @@ Status key: [x] completed or observed in the current prototype; [ ] remaining. E
 - [x] Define [movement contracts](MOVEMENT-ARCHITECTURE.md) and extract shared solver, world queries and presets. Compare to v0.2 (1,260 simulated frames). Keep MovementChecks and SharedChecks.
 - [x] Trial server simulation, predicted anchored root, server time, snap rules, speed bounds and fixed Hider role.
 - [x] [Studio pair test](../README.md#multiplayer-trial) for independent motion, observed orientation, run/jump clips, rejected prediction, early snap, final position agreement and character replacement under simulated delay and loss.
-- [ ] Check immediate spawn, buffered rollback, cue duplication, streaming boundaries, focus changes and disconnect cleanup. Compare camera and controls in a manual chase before migration.
-- [ ] Basic server-authoritative tag with configurable reach, LOS, cooldown, prevention of through-wall captures and duplicated rewards.
-- [ ] Create a basic manual two-player chase scenario and scope out exploit validation.
+- [ ] Accept the run-onset animation candidate: no visible start/stop hitch, correct observer animation, no duplicate pose writer. See [animation notes](ANIMATION-CHECKS.md).
+- [ ] Check immediate spawn, buffered rollback, cue duplication, streaming boundaries, focus changes and disconnect cleanup. Compare camera and controls during manual two-player traversal.
 
-**Gate:** a friend can see and chase you across walls and ceiling; both clients agree on roles and captures; invalid shifts cannot bypass match cooldown. Do not use player-reported position as sole evidence for capture.
+**Gate:** both players traverse floor, walls and ceiling smoothly, independently and under delay/loss; invalid shifts cannot bypass recharge. Animation onset, correction and respawn regressions are resolved or explicitly characterized.
 
-## 2 — First match loop and original graybox map (P0)
+## 2 — Foundational multiplayer parkour (P0)
 
-- [ ] Simple role assignment, head start, timer, capture status, victory conditions, spectate/reset and rapid rematch.
-- [ ] Build Orbital Station V0 with a ceiling and all six traversable orientations. A central chamber, connected small rooms and multiple routes. Use reusable simple modules.
-- [ ] Enforce valid target geometry and map bounds; check paths using only baseline movement with a five-second hider cooldown.
-- [ ] Evaluate 1v1 then 1v2; compare 5/4-second hider/seeker cooldown versus a shorter preset; compare direct tags and marked pursuit if needed.
-- [ ] Fix any camping, inescapable chase, stuck-camera or platform collision failures before adding moves.
-- [ ] Set up invitation/private test sessions and a quick after-match feedback form or log (no unnecessary personal data).
+- [ ] Refine baseline acceleration/deceleration, momentum feel, camera and animation transitions only where tests reveal issues. Keep accepted Gravity Snap behavior as the regression baseline.
+- [ ] Implement powerslide and slide jump incrementally, including local-up collision clearance, intent buffering and bounded speed. Validate prediction, replay and server rules from the first implementation.
+- [ ] Add contextual vaulting, then wall kick, then landing roll, one transition at a time. Resolve action precedence, cancellation, and ordinary jump fallback. Compare universal vs specialized moves in traversal tests; do not finalize loadouts yet.
+- [ ] Verify chained runs, jumps, slides, vaults and gravity transitions at 30/60/120 render FPS, with both aim modes, two clients and network shaping. Check animation, server validation, speed caps and no indefinite momentum loop.
+- [ ] Only consider Air Brake, Gravity Rebound and additional candidates after the foundation is stable. See [movement candidate order](MOVEMENT-AND-ABILITIES.md#first-movement-additions-in-order).
 
-**Gate:** at least several repeated real-player matches are playable and both roles are enjoyable. Record why each capture or escape happened, and whether the next match is wanted.
+**Gate:** movement is enjoyable without a match, accessible with base controls, readable to observers and stable under prediction. Use the same primary multiplayer trial project throughout; no separate place per mechanic.
 
-## 3 — Grounded parkour and limited ability ecosystem (P1)
+## 3 — Tagging, first match loop and original graybox map (P0, after parkour)
 
-- [ ] Follow the [movement candidate order](MOVEMENT-AND-ABILITIES.md#first-movement-additions-in-order). Test one transition at a time and decide universal vs build membership through chases.
-- [ ] Improve camera collision, animation blending, coyote/buffer windows, input feedback, midair steering and motion settings.
-- [ ] Build simple data-driven loadout selector. Validate three slots/six-point budget and legal moves server-side; use a beginner preset.
-- [ ] Add Pulse (seeker) and Decoy/Emergency Shift (hider), test them separately, then add a second distinct option per role.
-- [ ] Verify builds remain viable in several routes; reject degenerate momentum loops and always-optimal ability combinations.
+- [ ] Revisit the isolated `chase-foundation` candidate (249b446); adapt or discard outdated assumptions rather than merging blindly. Basic server-authoritative tag needs configurable reach, LOS, cooldown, stale-life and duplicate prevention.
+- [ ] Create a two-player chase, evaluate tags with the new movement, then add role assignment, head start, timer, capture status, victory, spectate/reset and rapid rematch.
+- [ ] Build Orbital Station V0 with six traversable orientations, a central chamber, connected small rooms and alternate routes.
+- [ ] Enforce valid target geometry and bounds. Validate paths using baseline movement and compare hider/seeker cooldowns. Fix camping, inescapable chase, stuck-camera and collision defects.
+- [ ] Run repeated 1v1 then 1v2 sessions; collect player feedback before expanding content or roles.
+- [ ] After the basic match is proven, test a limited data-driven loadout and role ability ecosystem. Validate slot/budget/role eligibility; start with Pulse and Decoy or Emergency Shift, one at a time.
 
-**Gate:** the default build is accessible and wins sometimes; meaningful alternatives have identifiable strengths and weaknesses, no compulsory paid or rare mechanics. Limit the first pool to 6–8 proven moves and around 2–4 abilities per role.
+**Gate:** repeated real-player matches are playable and both roles enjoyable; meaningful builds have strengths and weaknesses, no paid advantage. Record why each capture or escape happened and whether players want a rematch.
 
 ## 4 — Alpha experience and quality (P1)
 
