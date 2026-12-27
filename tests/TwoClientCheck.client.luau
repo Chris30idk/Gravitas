@@ -5,6 +5,7 @@ if not Run:IsStudio() or not workspace:GetAttribute("GravitasTrial") then return
 local player = Players.LocalPlayer
 local sync = game.ReplicatedStorage:WaitForChild("TwoClientCheck", 15)
 if not sync then return end
+local checkSlide = sync:GetAttribute("CheckSlide")
 local context = player:WaitForChild("GravitasInput")
 local gui = Instance.new("ScreenGui")
 gui.Name = "TrialResults"
@@ -94,7 +95,20 @@ local function onsetReport(name, probe)
 	return string.format("%s onset: gait changes=%d walk frames=%d run frames=%d handle changes=%d phase reversals=%d duplicate frames=%d",
 		name, probe.transitions, probe.walk, probe.run, probe.replacements, probe.rewinds, probe.duplicates)
 end
+local function observeSlide(root, prefix)
+	if root.CFrame.UpVector.Y > -0.99 then return end
+	local velocity = root:GetAttribute("Velocity")
+	if root:GetAttribute("Low") and root:GetAttribute("SlideTime") > 0 and velocity.Z > 28 then
+		saw[prefix .. "Slide"] = true
+	elseif saw[prefix .. "Slide"] and not root:GetAttribute("Low") and velocity.Y < -15 and velocity.Z > 28 then
+		saw[prefix .. "SlideJump"] = true
+	end
+end
 local function sample(t)
+	if checkSlide and t >= 10 then
+		observeSlide(own, "own")
+		observeSlide(remote, "remote")
+	end
 	if t >= 0 and t < 1.2 then
 		inspectOnset(localProbe)
 		inspectOnset(remoteProbe)
@@ -124,14 +138,21 @@ local function drive()
 	if (t >= 4.6 and t < 4.9) or (t >= 7 and t < 7.3) then
 		target = Vector3.new(10*side,70.25,-30)
 	end
+	local jump = t >= 3.5 and t < 3.8
+	if checkSlide then
+		if t >= 10 and t < 11.4 then move = Vector3.zAxis end
+		context.Slide.Feed:Fire(t >= 10.9 and t < 11.05)
+		jump = jump or (t >= 11.12 and t < 11.3)
+	end
 	context.Travel.Feed:Fire(move)
-	context.Leap.Feed:Fire(t >= 3.5 and t < 3.8)
+	context.Leap.Feed:Fire(jump)
 	context.Target.Feed:Fire(target)
 	sample(t)
 	label.Text = string.format("%s watching %s  %.1fs", player.Name, other.Name, t)
 end
 Run:BindToRenderStep("TwoClientRoute", Enum.RenderPriority.Last.Value, drive)
-repeat task.wait(0.1) until workspace:GetServerTimeNow() - started >= 10
+local duration = if checkSlide then 13.5 else 10
+repeat task.wait(0.1) until workspace:GetServerTimeNow() - started >= duration
 Run:UnbindFromRenderStep("TwoClientRoute")
 local function finished(root)
 	return root:GetAttribute("LaunchId") == 2 and root.CFrame.UpVector.Y < -0.99
@@ -144,6 +165,11 @@ saw.ownRunClip = localProbe.run > 0
 local missing = {}
 for _, key in {"correction","run","wall","jump","cooldown","runClip","ownRunClip","jumpClip","ceiling","self","predicted"} do
 	if not saw[key] then table.insert(missing,key) end
+end
+if checkSlide then
+	for _, key in {"ownSlide","ownSlideJump","remoteSlide","remoteSlideJump"} do
+		if not saw[key] then table.insert(missing,key) end
+	end
 end
 local result = if #missing == 0 then "PASS" else "MISS " .. table.concat(missing, ",")
 label.Text = string.format("%s watching %s  %s\nSelf %s\nPeer %s  Peak ping %.0f ms",
@@ -161,6 +187,8 @@ repeat
 	fresh = readyRoot(replaced)
 until fresh and fresh ~= previous and fresh:GetAttribute("Supported")
 	and fresh:GetAttribute("LaunchId") == 0 and fresh:GetAttribute("Recharge") == 0
+	and fresh:GetAttribute("Low") == false and fresh:GetAttribute("SlideTime") == 0
+	and fresh:GetAttribute("SlideLock") == 0 and fresh:GetAttribute("SlideBuffer") == 0
 	and fresh:GetAttribute("GravityUp") == Vector3.yAxis
 	and (fresh.Position - workspace.SpawnLocation.Position).Magnitude < 5
 	and (replaced ~= player or (Run:GetPredictionStatus(fresh) == Enum.PredictionStatus.Predicted

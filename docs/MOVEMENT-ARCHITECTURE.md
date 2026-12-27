@@ -23,7 +23,7 @@ The solver lives in `src/shared/Movement`. The old SnapMotion import forwards to
 | Luau boundary | Contract |
 | --- | --- |
 | `Rules.resolve(preset, role)` | Frozen rules shared by solver and HUD. Trial server sets Hider on spawn. Seeker awaits role assignment. |
-| `Presentation:send` | Travel, Target (world point), Leap via scriptable InputBindings. Camera and device code stay local. |
+| `Presentation:send` | Travel, Target (world point), Leap and Slide via scriptable InputBindings. Camera and device code stay local. |
 | `World.ray / World.sweep -> Hit?` | Query the same static arena solids and spawn. Return distance, point, outward normal and eligibility. Untagged solids still block. |
 | `PlayerMovement.step` | At 60 Hz reconstruct Motion from root attributes, request, consume, advance and commit. The solver stays independent of devices, network and presentation. |
 | `Presentation:read` | Camera, effects and HUD consume predicted state. Trial rig tracks run in `TrialAnimation.step` inside the simulation adapter for replication. No client procedural joint override in the trial; the playground retains its fallback. Observers use replicated motion. |
@@ -88,6 +88,48 @@ untested here. Run SharedChecks in Studio for isolated surface lanes and both
 pair probes for movement regressions. The scripted opening run lasts 0.55 s,
 so verify sustained full speed and observer animation manually with two clients
 at zero shaping and again with delay/loss before accepting sprint tuning.
+
+## Slide and slide jump
+
+Trial candidate on `movement-sprint`. The playground sets SlideDuration to
+zero. The multiplayer presets use the same parameters. There are no roles
+or loadouts required to test this move.
+
+- A Slide input edge buffers for 120 ms. Support and at least 18 studs/s
+  of actual tangent speed are required. Holding the button cannot retrigger.
+  The next slide is locked for 1.15 s from entry, including after a jump.
+- Add up to 5 studs/s in the direction of travel, stopping the bonus at 33.
+  Faster incoming carry gets no boost and uses landing drag. The existing
+  global speed limit still applies. Direction changes spend steering authority
+  without adding speed. Drag is 15 studs/s², with extra braking against input.
+  Exit after 0.60 s, below 9 studs/s or when support is lost.
+- A valid snap clears slide and jump intents. Jump beats a simultaneous
+  slide request. A jump during a slide restores standing height and applies
+  the normal 48 studs/s jump while retaining current tangent momentum.
+  Jumping early trades time under obstacles for range.
+- The compact root sits 1.6 studs above the feet along personal up.
+  A sphere sweep checks the full standing head path before standing,
+  jumping or snapping. A blocked player stays low and can crawl out at
+  9 studs/s after the timer expires. A blocked snap spends no recharge.
+  Aim and validation use the same prospective standing origin.
+- Each step restores Low, SlideTime, SlideBuffer, SlideLock and HeldSlide
+  from the predicted root. Standing height stays constant per life. Both
+  peers derive posture, velocity and clearance locally. A small camera dip
+  and the HUD read predicted state. The seated animation is temporary.
+
+Run `texlua tests/GroundRunChecks.lua` and `texlua tests/TrialAnimationChecks.lua`.
+Offline tests include entry thresholds, expiry, steering, lockout, blocked
+expansion and track transitions. Lua-adapted planar mocks also compared
+3,150 no-slide frames against 7d8d343 and exercised mid-slide replay,
+held input, six directions, inclined support, snap cancellation and respawn.
+
+Studio verification pending. Run SharedChecks, then the [three pair
+routes](../README.md#multiplayer-trial) at baseline and with 50 ms delay
+each way, 10 ms jitter and 0.5% loss. Check early and late jumps, held C,
+landing buffers, reversals and Q during slides in both aim modes. In a
+test copy, try a collidable 3.5-stud opening under GravitySnapTestArena.
+Check for blocked expansion and restore on exit. Check avatar clipping
+and observer animation independently of the simulated clearance.
 
 ## Multiplayer decision and risks
 

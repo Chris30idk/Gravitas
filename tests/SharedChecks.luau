@@ -1,12 +1,16 @@
 -- Run in Studio Play on either side. Never moves a live character.
 local movement = game.ReplicatedStorage.Shared.Movement
 local Rules, Motion, World = require(movement.Rules), require(movement.Motion), require(movement.World)
+local Slide = require(movement.Slide)
 local params = World.params(workspace.GravitySnapTestArena, workspace.SpawnLocation)
 local home = Vector3.new(0, 4, 0)
 local north = Vector3.new(0, 20, -70)
 local lab = Rules.resolve("Playground")
 assert(table.isfrozen(lab) and lab.Cooldown == 0.52 and lab.AllowReset)
 assert(not pcall(Rules.resolve, "Competitive", "Unknown"))
+local original = Motion.new(params, 2.887, home)
+Slide.request(original)
+assert(original.slideBuffer == 0 and lab.SlideDuration == 0)
 assert(not pcall(Rules.resolve, "Practice", "Seeker"))
 local practice = Rules.resolve("Practice", "Hider")
 assert(table.isfrozen(practice))
@@ -77,8 +81,19 @@ for _, lane in ipairs({
 	body.jumpTime = runner.JumpBuffer
 	body:advance(1/60, wish)
 	assert(not body.grounded and body.vel:Dot(up) > 44 and math.abs(body.vel:Dot(wish) - 28) < 0.05, "Sprint jump")
+	body:reset(origin + up * (2.887 + runner.Skin))
+	body.up, body.grounded, body.vel = up, true, wish * 28
+	Slide.request(body)
+	body:advance(1/60, wish)
+	assert(body.low and body.slideTime > 0 and body.vel:Dot(wish) > 32, "Slide entry")
+	assert(math.abs((body.pos-origin):Dot(up) - runner.SlideHeight - runner.Skin) < 0.05, "Feet moved")
+	body.jumpTime = runner.JumpBuffer
+	body:advance(1/60, wish)
+	assert(not body.low and not body.grounded and body.vel:Dot(up) > 44 and body.vel:Dot(wish) > 32, "Slide jump")
+	Slide.request(body)
+	assert(body.slideBuffer == 0 and body.slideLock > 0, "Slide re-entry")
 	body:reset(origin)
-	assert(body.vel == Vector3.zero, "Sprint persisted through reset")
+	assert(body.vel == Vector3.zero and body.slideLock == 0 and not body.low, "Movement persisted through reset")
 end
 local transfer = Motion.new(params, 2.887, home, runner)
 transfer.vel = x * 28

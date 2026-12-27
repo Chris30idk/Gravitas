@@ -99,3 +99,65 @@ for _,up in ipairs({y,y*(-1),x,z,vec(0.6,0.8,0)}) do
 	end
 end
 print("PASS gravity-relative facing: diagonals, release, strafes and reversals at 30/60/120 Hz")
+
+-- Slide module, using the same vector helpers and tuning read above.
+local Slide = dofile("src/shared/Movement/Slide.luau")
+local blocked = false
+local world = {sweep=function(_,origin,radius,delta)
+	near(radius,rules.Radius)
+	near(delta.Magnitude, 3-rules.SlideHeight+rules.HeadOffset+rules.Skin)
+	if blocked then return {} end
+end}
+local function runner(up,forward,speed)
+	return {rules=rules,standHeight=3,height=3,up=up,grounded=true,pos=up*3,
+		vel=forward*speed,jumpTime=0,slideTime=0,slideLock=0,slideBuffer=0,low=false}
+end
+for _,up in ipairs({y,y*(-1),x,z,vec(0.6,0.8,0)}) do
+	local forward=up==z and y or z
+	local b=runner(up,forward,28)
+	b.grounded=false
+	Slide.request(b)
+	Slide.prepare(b,0.08,world)
+	assert(not b.low and b.slideBuffer>0)
+	b.grounded=true
+	Slide.prepare(b,1/120,world)
+	assert(b.low and b.slideTime>0 and b.slideBuffer==0)
+	near(b.pos:Dot(up),rules.SlideHeight)
+	near(b.vel.Magnitude,33)
+	local turned=Slide.advance(b,b.vel,forward:Cross(up),1/60)
+	assert(turned.Magnitude<33 and turned:Dot(forward)>32)
+	near(turned:Dot(up),0)
+	blocked=true
+	b.jumpTime=0.1
+	Slide.prepare(b,0.01,world)
+	assert(b.low and not Slide.canStand(b,world))
+	b.jumpTime=0
+	Slide.prepare(b,0.61,world)
+	assert(b.low and b.slideTime==0)
+	near(Slide.advance(b,zero,forward,0.1).Magnitude,rules.CrawlSpeed)
+	blocked=false
+	Slide.prepare(b,1/120,world)
+	assert(not b.low and b.slideLock>0)
+	near(b.pos:Dot(up),3)
+	Slide.request(b)
+	assert(b.slideBuffer==0)
+end
+for _,speed in ipairs({0,17,18,28,32,55}) do
+	local b=runner(y,x,speed)
+	Slide.request(b)
+	Slide.prepare(b,1/120,world)
+	assert(b.low==(speed>=18))
+	near(b.vel.Magnitude,speed<18 and speed or math.max(speed,math.min(speed+5,33)))
+end
+local b=runner(y,x,28)
+b.grounded=false
+Slide.request(b)
+for _=1,20 do Slide.prepare(b,1/120,world) end
+b.grounded=true
+Slide.prepare(b,1/120,world)
+assert(not b.low and b.slideBuffer==0)
+Slide.request(b)
+b.jumpTime=0.14
+Slide.prepare(b,1/120,world)
+assert(not b.low and b.slideBuffer==0)
+print("PASS slide entry, early/expired buffers, steering, lockout, momentum, blocked clearance and jump priority")

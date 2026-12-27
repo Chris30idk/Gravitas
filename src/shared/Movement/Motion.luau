@@ -2,6 +2,7 @@
 local Rules = require(script.Parent.Rules)
 local World = require(script.Parent.World)
 local groundRun = require(script.Parent.GroundRun)
+local Slide = require(script.Parent.Slide)
 local Motion = {}
 Motion.__index = Motion
 local Y, ZERO = Vector3.yAxis, Vector3.zero
@@ -27,13 +28,15 @@ function Motion.turn(from, to, right)
 end
 
 function Motion.new(params, height, position, rules)
-	local self = setmetatable({params = params, height = math.max(height, 2.45)}, Motion)
+	local self = setmetatable({params = params, standHeight = math.max(height, 2.45)}, Motion)
 	self.rules = rules or Rules.resolve("Playground")
 	self:reset(position)
 	return self
 end
 
 function Motion:reset(position)
+	Slide.restoreHeight(self, false)
+	self.slideTime, self.slideBuffer, self.slideLock = 0, 0, 0
 	self.pos, self.vel, self.up = position, ZERO, Y
 	self.grounded, self.cooldown, self.grace = false, 0, 0
 	self.queued, self.jumpTime = nil, 0
@@ -69,9 +72,12 @@ end
 
 function Motion:launch(target)
 	local up = target.normal
-	local delta = target.point - self.pos
-	local gap = -delta:Dot(up) - self.height
+	if not Slide.canStand(self, World) then return false end
+	local delta = target.point - Slide.standingOrigin(self)
+	local gap = -delta:Dot(up) - self.standHeight
 	if gap < self.rules.MinGap or (self.grounded and up:Dot(self.up) > 0.995) then return false end
+	if self.low then Slide.stand(self) end
+	self.slideBuffer = 0
 	-- Estimate flight time along the surface normal. Off-axis aim adds a
 	-- limited lateral impulse, so existing momentum can still carry you past.
 	local speed = self.rules.Boost + math.max(0, -self.vel:Dot(up)) * self.rules.Carry
@@ -88,13 +94,16 @@ function Motion:step(dt, wish)
 	local up = self.up
 	self.cooldown = math.max(0, self.cooldown - dt)
 	self.grace = if self.grounded then self.rules.Grace else math.max(0, self.grace - dt)
-	if self.jumpTime > 0 and self.grace > 0 then
+	if self.rules.SlideDuration > 0 then Slide.prepare(self, dt, World) end
+	if not self.low and self.jumpTime > 0 and self.grace > 0 then
 		self.vel = flat(self.vel, up) + up * self.rules.Jump
 		self.grounded, self.grace, self.jumpTime = false, 0, 0
 	end
 	self.jumpTime = math.max(0, self.jumpTime - dt)
 	local lateral = flat(self.vel, up)
-	if self.grounded and self.rules.SprintBonus > 0 then
+	if self.grounded and self.low then
+		lateral = Slide.advance(self, lateral, wish, dt)
+	elseif self.grounded and self.rules.SprintBonus > 0 then
 		lateral = groundRun(lateral, wish, dt, self.rules)
 	elseif self.grounded then
 		-- Preserve the playground response for comparison.
@@ -109,12 +118,13 @@ function Motion:step(dt, wish)
 	local incoming = -self.vel:Dot(up)
 	local supported = false
 	-- Let the foot sphere step onto small lips such as the 0.75-stud spawn pad.
+	local head = self.low and 0 or self.rules.HeadOffset
 	if self.grounded and lateral.Magnitude > 0.1 then
 		local probe = self.pos + lateral.Unit * (self.rules.Radius + 0.12) + lateral * dt
 		local step = World.ray(self.params, probe, -up * self.height)
 		if step and step.Normal:Dot(up) > 0.995 then
 			local rise = self.height + self.rules.Skin - step.Distance
-			if rise > 0.05 and rise <= 0.9 and not World.sweep(self.params, self.pos + up * 0.9, self.rules.Radius, up * rise) then
+			if rise > 0.05 and rise <= 0.9 and not World.sweep(self.params, self.pos + up * head, self.rules.Radius, up * rise) then
 				self.pos += up * rise
 			end
 		end
@@ -126,7 +136,9 @@ function Motion:step(dt, wish)
 		local move = self.vel * remaining
 		if move.Magnitude < 0.00001 then break end
 		local nearest
-		for _, offset in {0, self.rules.Radius - self.height, 0.9} do
+		local offsets = {0, self.rules.Radius - self.height}
+		if not self.low then offsets[3] = head end
+		for _, offset in offsets do
 			local hit = World.sweep(self.params, self.pos + up * offset, self.rules.Radius, move + move.Unit * self.rules.Skin)
 			if hit and move:Dot(hit.Normal) < -0.000001 and (not nearest or hit.Distance < nearest.Distance) then
 				nearest = hit

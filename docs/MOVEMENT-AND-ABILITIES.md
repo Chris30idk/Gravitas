@@ -31,7 +31,7 @@ The [movement specification](MOVEMENT-ARCHITECTURE.md) owns input priority, mome
 | Aim | Mouse, RMB drag in free aim | Same; controller and touch equivalents |
 | Snap | Q | Q / controller trigger / touch button |
 | Jump | Space | Space; contextual vault/wall kick if equipped and valid |
-| Crouch/slide | Not implemented | Ctrl or C; landing-window roll if valid |
+| Powerslide | Trial only. C or Left Ctrl, then Space for slide jump | Controller B / touch Slide. Landing roll deferred |
 | Aim mode | Shift or V | Preserve both toggles. Test automatic sprint before adding a new bind. |
 | Role abilities | Not implemented | Two clear rebindable buttons |
 | Reset | R | Practice only. No exploitable instant reset in matches. |

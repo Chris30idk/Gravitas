@@ -56,10 +56,24 @@ Build from the project root with `rojo build tests/authority.project.json -o Gra
 Open that local file separately in Studio. Keep the default Rojo server disconnected
 from the trial. Start **Server & Clients** with two players for manual movement tests.
 Manual Play and manual Server & Clients use Practice (Hider movement, 0.52 s
-snap recharge, no R reset). The scripted GravitasPair and GravitasPairEarly
+snap recharge, no R reset). The scripted multiplayer
 tests retain the competitive 5 s recharge to check early snap rejection.
 The server moves each root,
 the owning client predicts, and observers see replicated motion. No tags or rounds yet.
+
+### Slide and slide jump (trial candidate)
+
+After syncing, restart Play in your existing multiplayer place. Sprint on
+open ground, tap **C** or **Left Ctrl** once, then press **Space** while
+the HUD says **SLIDE**. Earlier jumps retain more speed. Try it again on a
+wall or the ceiling. Controller B and a touch button are experimental.
+
+Enter at 18 studs/s or faster. A slide lasts up to 0.60 s. Steer gently,
+press backward to brake, or use Q to snap out with standing clearance.
+Under a low obstacle, **LOW** means the slide ended but you need to move
+clear before standing. The camera eases down. The rig's existing sit clip
+is a placeholder and may be absent on some avatars. See the
+[mechanics and checks](docs/MOVEMENT-ARCHITECTURE.md#slide-and-slide-jump).
 
 ### Windows live updates
 
@@ -113,7 +127,10 @@ print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "Gravi
 Check both reports for PASS, final error at most 0.1 studs and a clean respawn.
 The test waits 3 s after support before predicting a snap to a temporary
 client-only wall. Use `"GravitasPairEarly"` instead for a 0.5 s startup stress
-test. Both include local/observer run-onset diagnostics. See
+test. Use `"GravitasSlidePair"` to extend the normal route with a sprint,
+slide and jump on the ceiling. Both players must see the lowered stance,
+forward momentum and upward jump relative to the ceiling. All three
+include local/observer run-onset diagnostics. See
 [animation checks and acceptance matrix](docs/ANIMATION-CHECKS.md).
 For individual checks, run
 `tests/SharedChecks.luau` in Play on either side or `tests/CorrectionCheck.luau`

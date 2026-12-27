@@ -25,7 +25,7 @@ local function vec(x,y,z)
 end
 mt.__sub = function(a,b) return vec(a.x-b.x,a.y-b.y,a.z-b.z) end
 mt.__mul = function(a,b) return vec(a.x*b,a.y*b,a.z*b) end
-local ids = {walk="w",run="r",jump="j",fall="f"}
+local ids = {walk="w",run="r",jump="j",fall="f",sit="s"}
 local clips = {FindFirstChild=function(_,name)
 	if ids[name] then return {FindFirstChildOfClass=function() return {AnimationId=ids[name]} end} end
 end}
@@ -42,8 +42,8 @@ local animator = {GetTrackByAnimationId=function(_,id) return tracks[id] end, Lo
 end}
 local humanoid = {FindFirstChildOfClass=function() return animator end}
 local root = {Parent={FindFirstChild=function() return clips end},GetAttribute=function(self) return self.state end,SetAttribute=function(self,_,state) self.state=state end}
-local function step(speed,wish,grounded,vertical)
-	Animation.step(root,humanoid,{vel=vec(speed,vertical or 0,0),up=vec(0,1,0),grounded=grounded ~= false,rules={Speed=20,SprintBonus=8}},vec(wish,0,0))
+local function step(speed,wish,grounded,vertical,low)
+	Animation.step(root,humanoid,{vel=vec(speed,vertical or 0,0),up=vec(0,1,0),grounded=grounded ~= false,low=low,rules={Speed=20,SprintBonus=8}},vec(wish,0,0))
 end
 step(2.58,1)
 local run=tracks.r
@@ -97,4 +97,13 @@ step(0,0)
 ids.walk="r"; step(4,.3); local count=tracks.r.plays; local stops=tracks.r.stops
 step(14,1); assert(root.state=="run" and tracks.r.plays==count and tracks.r.stops==stops)
 step(0,0); assert(tracks.r.stops==stops+1)
-print("PASS trial animation: onset, analog gait, hysteresis, speed, transitions, live handle replacement, shared asset")
+step(28,1)
+step(33,1,true,0,true)
+assert(root.state=="slide" and tracks.s.IsPlaying and tracks.s.Looped and not tracks.r.IsPlaying)
+step(30,1,true,0,true)
+assert(tracks.s.plays==1 and tracks.s.Speed==1)
+step(30,1,false,46,false)
+assert(root.state=="jump" and tracks.j.IsPlaying and not tracks.s.IsPlaying)
+step(28,1)
+assert(root.state=="run" and tracks.r.IsPlaying and not tracks.j.IsPlaying)
+print("PASS trial animation: slide, slide jump, onset, analog gait, hysteresis, speed, transitions, live handle replacement, shared asset")

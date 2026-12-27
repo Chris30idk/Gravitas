@@ -1,6 +1,7 @@
 -- Client-only bridge. Render poses and feedback from the predicted snapshot.
 local Run = game:GetService("RunService")
 local Rules = require(game.ReplicatedStorage.Shared.Movement.Rules)
+local Slide = require(game.ReplicatedStorage.Shared.Movement.Slide)
 local RunProbe = require(script.Parent.RunProbe)
 local Bridge = {}
 Bridge.__index = Bridge
@@ -10,6 +11,7 @@ function Bridge.new(player, root)
 	local context = player:WaitForChild("GravitasInput")
 	return setmetatable({
 		root = root, player = player, travel = context.Travel.Feed, target = context.Target.Feed, leap = context.Leap.Feed,
+		slideInput = context.Slide.Feed, slideUntil = 0,
 		launchId = 0, landingId = 0, snapUntil = 0, jumpUntil = 0, point = Vector3.zero,
 	}, Bridge)
 end
@@ -26,11 +28,16 @@ function Bridge:jump()
 	self.jumpUntil = os.clock() + 0.05
 end
 
+function Bridge:slide()
+	self.slideUntil = os.clock() + 0.05
+end
+
 function Bridge:send(wish, paused)
 	local now = os.clock()
 	self.travel:Fire(wish)
 	self.target:Fire(if not paused and now < self.snapUntil then self.point else Vector3.zero)
 	self.leap:Fire(not paused and now < self.jumpUntil)
+	self.slideInput:Fire(not paused and now < self.slideUntil)
 	if self.probe then self.probe:update(now, not paused and wish.Magnitude >= 0.65) end
 end
 
@@ -47,7 +54,9 @@ function Bridge:read(body)
 	body.pos, body.vel, body.up = root.Position, root:GetAttribute("Velocity"), root:GetAttribute("GravityUp")
 	body.grounded, body.flight = root:GetAttribute("Supported"), root:GetAttribute("InFlight")
 	body.cooldown = root:GetAttribute("Recharge")
-	body.height = root:GetAttribute("BodyHeight")
+	body.standHeight = root:GetAttribute("BodyHeight")
+	Slide.restoreHeight(body, root:GetAttribute("Low"))
+	body.slideTime = root:GetAttribute("SlideTime")
 	local launch = root:GetAttribute("LaunchId")
 	local landing = root:GetAttribute("LandingId")
 	local fresh = launch > self.launchId

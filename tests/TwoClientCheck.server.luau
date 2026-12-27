@@ -3,10 +3,11 @@ local Players = game:GetService("Players")
 local studio = game:GetService("StudioTestService")
 if not game:GetService("RunService"):IsStudio() or not workspace:GetAttribute("GravitasTrial") then return end
 local ok, args = pcall(function() return studio:GetTestArgs() end)
-if not ok or (args ~= "GravitasPair" and args ~= "GravitasPairEarly") then return end
+if not ok or (args ~= "GravitasPair" and args ~= "GravitasPairEarly" and args ~= "GravitasSlidePair") then return end
 
 local sync = Instance.new("RemoteEvent")
 sync.Name = "TwoClientCheck"
+sync:SetAttribute("CheckSlide", args == "GravitasSlidePair")
 sync:SetAttribute("CorrectionWarmup", if args == "GravitasPairEarly" then 0.5 else 3)
 local phase, ready, reports, respawned = "ready", {}, {}, {}
 local results = {}

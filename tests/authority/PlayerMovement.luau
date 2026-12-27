@@ -4,6 +4,7 @@ local movement = game.ReplicatedStorage.Shared.Movement
 local Motion = require(movement.Motion)
 local Rules = require(movement.Rules)
 local World = require(movement.World)
+local Slide = require(movement.Slide)
 local TrialAnimation = require(script.Parent.TrialAnimation)
 local turnFacing = require(script.Parent.TurnFacing)
 local zero = Vector3.zero
@@ -15,7 +16,7 @@ function PlayerMovement.start()
 	-- The scripted routes intentionally attempt an illegal snap during recharge.
 	if Run:IsServer() then
 		local ok, args = pcall(function() return game:GetService("StudioTestService"):GetTestArgs() end)
-		if ok and (args == "GravitasPair" or args == "GravitasPairEarly") then
+		if ok and (args == "GravitasPair" or args == "GravitasPairEarly" or args == "GravitasSlidePair") then
 			serverPreset = "Competitive"
 		end
 	end
@@ -34,6 +35,10 @@ local function restore(root, body)
 	body.cooldown = root:GetAttribute("Recharge")
 	body.jumpTime = root:GetAttribute("JumpTime")
 	body.grace = root:GetAttribute("Grace")
+	Slide.restoreHeight(body, root:GetAttribute("Low"))
+	body.slideTime = root:GetAttribute("SlideTime")
+	body.slideBuffer = root:GetAttribute("SlideBuffer")
+	body.slideLock = root:GetAttribute("SlideLock")
 	local life = root:GetAttribute("QueueLife")
 	if life > 0 then
 		body.queued = {point = root:GetAttribute("Point"), normal = root:GetAttribute("Normal"), life = life}
@@ -49,6 +54,10 @@ local function commit(root, body, facing)
 	root:SetAttribute("Recharge", body.cooldown)
 	root:SetAttribute("JumpTime", body.jumpTime)
 	root:SetAttribute("Grace", body.grace)
+	root:SetAttribute("Low", body.low)
+	root:SetAttribute("SlideTime", body.slideTime)
+	root:SetAttribute("SlideBuffer", body.slideBuffer)
+	root:SetAttribute("SlideLock", body.slideLock)
 	local q = body.queued
 	root:SetAttribute("QueueLife", if q then q.life else 0)
 	root:SetAttribute("Point", if q then q.point else zero)
@@ -59,7 +68,8 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	local travel = context:FindFirstChild("Travel")
 	local target = context:FindFirstChild("Target")
 	local leap = context:FindFirstChild("Leap")
-	if not travel or not target or not leap then return end
+	local slide = context:FindFirstChild("Slide")
+	if not travel or not target or not leap or not slide then return end
 	local role = root:GetAttribute("TrialRole")
 	if not role then
 		if Run:IsClient() then return end
@@ -78,6 +88,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		root:SetAttribute("ImpactSpeed", 0)
 		root:SetAttribute("HeldSnap", false)
 		root:SetAttribute("HeldJump", false)
+		root:SetAttribute("HeldSlide", false)
 		root:SetAttribute("FacingTarget", -Vector3.zAxis)
 		local home = spawnPad.Position + Vector3.yAxis * (spawnPad.Size.Y * 0.5 + root:GetAttribute("BodyHeight") + 0.1)
 		commit(root, Motion.new(params, root:GetAttribute("BodyHeight"), home), -Vector3.zAxis)
@@ -100,6 +111,9 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	local jumping = leap:GetState()
 	if jumping and not root:GetAttribute("HeldJump") then body.jumpTime = body.rules.JumpBuffer end
 	root:SetAttribute("HeldJump", jumping)
+	local sliding = slide:GetState()
+	if sliding and not root:GetAttribute("HeldSlide") then Slide.request(body) end
+	root:SetAttribute("HeldSlide", sliding)
 
 	local oldUp = body.up
 	local facing = root.CFrame.LookVector
@@ -117,7 +131,12 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		root:SetAttribute("LandingId", root:GetAttribute("LandingId") + 1)
 		root:SetAttribute("ImpactSpeed", body.impact)
 	end
-	if wish.Magnitude > 0.05 then targetFacing = wish.Unit end
+	if body.low then
+		local tangent = body.vel - body.up * body.vel:Dot(body.up)
+		if tangent.Magnitude > 0.1 then targetFacing = tangent.Unit end
+	elseif wish.Magnitude > 0.05 then
+		targetFacing = wish.Unit
+	end
 	root:SetAttribute("FacingTarget", targetFacing)
 	commit(root, body, turnFacing(facing, targetFacing, body.up, dt))
 	TrialAnimation.step(root, humanoid, body, wish)

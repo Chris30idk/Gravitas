@@ -58,6 +58,7 @@ local function run(character, root, humanoid)
 	local avatarFrame = yaw
 	local camera = SnapView.new(yaw * CFrame.Angles(pitch, 0, 0))
 	local boom = zoom
+	local cameraDrop = 0
 	-- Trial animation is owned by the fixed-step adapter. Never write local
 	-- procedural joint poses over a predicted or fading Animator track.
 	local locomotion = if not trial then Locomotion.new(character, humanoid) else nil
@@ -135,12 +136,18 @@ local function run(character, root, humanoid)
 		if state == Enum.UserInputState.Begin then
 			if name == "Snap" then
 				if trial then trial:snap(current) else body:request(current) end
+			elseif name == "GravitasSlide" and trial then
+				trial:slide()
 			elseif name == "Home" and not trial and body.rules.AllowReset then reset() end
 		end
 		return Enum.ContextActionResult.Sink
 	end
 	Actions:BindAction("Snap", action, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonR2)
-	if not trial then
+	if trial then
+		Actions:BindAction("GravitasSlide", action, true, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
+		Actions:SetTitle("GravitasSlide", "Slide")
+		Actions:SetPosition("GravitasSlide", UDim2.new(1, -165, 1, -95))
+	else
 		Actions:BindAction("Home", action, true, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
 		Actions:SetTitle("Home", "Reset")
 		Actions:SetPosition("Home", UDim2.new(1, -85, 0, 24))
@@ -270,6 +277,12 @@ local function run(character, root, humanoid)
 
 		local view = camera:step(yaw * CFrame.Angles(pitch, 0, 0), dt)
 		local offset = view.UpVector * (1.85 - kick * 0.18) + view.RightVector * 2.45
+		if trial then
+			-- The stance changes immediately for collision. Ease only the view.
+			local drop = body.standHeight - body.height
+			cameraDrop += (drop - cameraDrop) * (1 - math.exp(-18 * dt))
+			offset += body.up * (drop - cameraDrop)
+		end
 		local sideHit = workspace:Spherecast(body.pos, 0.4, offset, params)
 		local focus = body.pos + (if sideHit then offset.Unit * math.max(0, sideHit.Distance - 0.1) else offset)
 		local back = -view.LookVector
@@ -293,6 +306,7 @@ local function run(character, root, humanoid)
 		alive = false
 		Run:UnbindFromRenderStep("Gravitas.Camera")
 		Actions:UnbindAction("Snap")
+		if trial then Actions:UnbindAction("GravitasSlide") end
 		Actions:UnbindAction("Home")
 		Actions:UnbindAction("GravitasMouseLock")
 		for _, connection in scope do connection:Disconnect() end

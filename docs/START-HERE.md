@@ -26,7 +26,7 @@ Last organized: 2026-12-26. This document reflects the current design discussion
 
 1. Keep `main` at `2d3007c`. In GravitasTrial, retest the [automatic sprint candidate](../README.md#automatic-sprint-candidate) on `movement-sprint` with diagonal turns and mid-turn snaps. The local tester reported the run-start hitch resolved at `ff1244e`. See [animation checks](ANIMATION-CHECKS.md).
 2. Run `GravitasPair` and `GravitasPairEarly`, verify animation onset and rollback in Studio, and play manual two-person traversal. Keep the default playground intact.
-3. Build slide/slide-jump, vault, wall kick and landing roll incrementally in the multiplayer movement system (roadmap gate 2). Tagging and rounds are deferred; preserve `chase-foundation` without merging it.
+3. Test [slide and slide jump](MOVEMENT-ARCHITECTURE.md#slide-and-slide-jump) and run `GravitasSlidePair` before proceeding to vault, wall kick and landing roll (gate 2). Tagging and rounds are deferred; preserve `chase-foundation` without merging it.
 
 Stop expanding mechanics when movement or prediction regresses. Use the roadmap acceptance criteria before advancing.
 

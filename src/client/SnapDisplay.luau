@@ -105,7 +105,7 @@ function Display:update(motion, hit, pulse, paused, point, cursorAim)
 		self.help.Text = if cursorAim then "Q  Snap    RMB  Orbit    Shift / V  Lock    R  Reset"
 			else "Q  Snap    Space  Jump    Shift / V  Unlock    R  Reset"
 		if not motion.rules.AllowReset then
-			self.help.Text = self.help.Text:gsub("    R  Reset", "")
+			self.help.Text = self.help.Text:gsub("    R  Reset", "    C  Slide")
 		end
 	end
 	self.ring.Position = UDim2.fromOffset(point.X, point.Y)
@@ -128,6 +128,11 @@ function Display:update(motion, hit, pulse, paused, point, cursorAim)
 		elseif hit then "SNAP READY" elseif motion.grounded then "GROUND" else "AIR"
 	if not paused and not ready and not motion.rules.AllowReset then
 		state = string.format("CHARGING %.1fs", math.ceil(motion.cooldown * 10) / 10)
+	end
+	if not paused and motion.low then
+		local stance = if motion.slideTime > 0 then "SLIDE" else "LOW"
+		state = if ready then stance else string.format("%s  /  %.1fs", stance, motion.cooldown)
+		self.readout.TextColor3 = cyan
 	end
 	self.readout.Text = string.format("%s    /    %d studs/s", state, math.round(motion.vel.Magnitude))
 	self.fill.BackgroundColor3 = color

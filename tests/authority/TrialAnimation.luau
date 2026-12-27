@@ -22,7 +22,8 @@ end
 
 local function clipFor(clips, state)
 	if state == "" then return nil end
-	local group = clips:FindFirstChild(state)
+	-- Use the rig's existing seated pose until an original slide clip is available.
+	local group = clips:FindFirstChild(state == "slide" and "sit" or state)
 	local clip = group and group:FindFirstChildOfClass("Animation")
 	if clip and clip.AnimationId ~= "" then return clip end
 end
@@ -36,6 +37,7 @@ function TrialAnimation.step(root, humanoid, body, wish)
 	local previous = root:GetAttribute("MotionClip") or ""
 	local requestedSpeed = wish.Magnitude * body.rules.Speed
 	local state = TrialAnimation.select(previous, body.grounded, vertical, speed, requestedSpeed)
+	if body.low then state = "slide" end
 	local clip = clipFor(clips, state)
 	if previous ~= state then
 		local old = clipFor(clips, previous)
@@ -50,7 +52,7 @@ function TrialAnimation.step(root, humanoid, body, wish)
 	if not clip then return end
 	local track = animator:GetTrackByAnimationId(clip.AnimationId) or animator:LoadAnimation(clip)
 	local rate = 1
-	if body.grounded then
+	if body.grounded and not body.low then
 		local nominal = 8
 		if state == "run" then nominal = 16 end
 		-- Continue the same run cycle across the sprint ramp. Cap the
@@ -66,6 +68,8 @@ function TrialAnimation.step(root, humanoid, body, wish)
 			rate = math.max(math.floor(rate * 8 + 0.5) / 8, minDrivenRunRate)
 		end
 		rate = math.clamp(rate, 0.4, maxRate)
+	end
+	if body.grounded or body.low then
 		-- Keep default idle at its lower priority; our ground gait owns motion.
 		if track.Priority ~= Enum.AnimationPriority.Movement then track.Priority = Enum.AnimationPriority.Movement end
 		if not track.Looped then track.Looped = true end
