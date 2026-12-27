@@ -76,6 +76,7 @@ function Bridge:read(body)
 	Slide.restoreHeight(body, root:GetAttribute("Low"))
 	body.slideTime = root:GetAttribute("SlideTime")
 	body.slideLock = root:GetAttribute("SlideLock") or 0
+	body.vaulting = bit32.band(root:GetAttribute("HeldActions") or 0, Rules.VaultFlag) ~= 0
 	local launch = root:GetAttribute("LaunchId")
 	local landing = root:GetAttribute("LandingId")
 	local fresh = launch > self.launchId

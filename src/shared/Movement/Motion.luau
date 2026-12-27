@@ -50,6 +50,7 @@ function Motion.new(params, height, position, rules)
 end
 
 function Motion:reset(position)
+	self.vaulting = false
 	Slide.restoreHeight(self, false)
 	self.dashLock = 0
 	self.vaultExit, self.vaultHeight = ZERO, 0
@@ -104,6 +105,7 @@ function Motion:launch(target)
 	Dash.release(self)
 	if self.low then Slide.stand(self) end
 	self.slideBuffer = 0
+	self.vaulting = false
 	self.vaultExit, self.vaultHeight = ZERO, 0
 	-- Estimate flight time along the surface normal. Off-axis aim adds a
 	-- limited lateral impulse, so existing momentum can still carry you past.
@@ -127,6 +129,7 @@ function Motion:step(dt, wish, sprint)
 	if not self.low and self.jumpTime > 0 and self.grace > 0 then
 		local travel = flat(self.vel, up)
 		local lift = self.grounded and not wasLow and vaultLift(self, travel, wish, World, sprint)
+		self.vaulting = type(lift) == "number"
 		self.vel = travel + up * (lift or self.rules.Jump)
 		self.grounded, self.grace, self.jumpTime = false, 0, 0
 	end
@@ -214,6 +217,7 @@ function Motion:step(dt, wish, sprint)
 	local landed = supported and not self.grounded
 	self.grounded = supported
 	if landed then
+		self.vaulting = false
 		self.impact = math.max(self.impact, incoming)
 		if self.flight and self.slideBuffer > 0 then Slide.enter(self, incoming, wish) end
 		self.flight = false

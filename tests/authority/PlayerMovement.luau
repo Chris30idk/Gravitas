@@ -123,8 +123,7 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	if sliding and bit32.band(held, SLIDE) == 0 then Slide.request(body) end
 	local direction = dashInput:GetState()
 	local dashPressed = direction ~= zero and bit32.band(held, DASH) == 0
-	root:SetAttribute("HeldActions", bit32.bor(snap and SNAP or 0, jumping and JUMP or 0,
-		sliding and SLIDE or 0, direction ~= zero and DASH or 0))
+	body.vaulting = bit32.band(held, Rules.VaultFlag) ~= 0
 
 	local oldUp = body.up
 	local facing = root.CFrame.LookVector
@@ -140,6 +139,8 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		targetFacing = (body.vel - body.up * body.vel:Dot(body.up)).Unit
 	end
 	body:advance(dt, wish, sprint:GetState() == true)
+	root:SetAttribute("HeldActions", bit32.bor(snap and SNAP or 0, jumping and JUMP or 0,
+		sliding and SLIDE or 0, direction ~= zero and DASH or 0, body.vaulting and Rules.VaultFlag or 0))
 	if body.impact > 18 then
 		root:SetAttribute("LandingId", root:GetAttribute("LandingId") + 1)
 		root:SetAttribute("ImpactSpeed", body.impact)

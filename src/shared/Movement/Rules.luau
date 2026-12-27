@@ -46,4 +46,5 @@ local function resolve(preset: string, role: string?): Rules
 	error("Invalid movement preset or role")
 end
 
-return table.freeze({resolve = resolve})
+-- Bit above the four held buttons on the predicted root.
+return table.freeze({resolve = resolve, VaultFlag = 16})

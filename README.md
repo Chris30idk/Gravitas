@@ -71,6 +71,7 @@ Controller and touch keep progressive sprint near full stick deflection.
 Sprint toward the left side of Low_Block from the center of the chamber.
 Hold forward and tap **Space** about 2–6 studs before the front edge.
 If already against it, hold **Shift + forward** and tap **Space** to climb.
+The speed readout shows **VAULT** while the assisted jump is active.
 The jump adapts to the obstacle and carries your approach speed onto the
 top. Try a slower approach or release forward before jumping to compare
 with an ordinary jump. The candidate uses the existing jump animation.
