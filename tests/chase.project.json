@@ -1,0 +1,67 @@
+{
+  "name": "GravitasChase",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "../src/shared"
+      },
+      "Simulation": {
+        "$path": "authority"
+      },
+      "ChaseConfig": {
+        "$path": "chase/ChaseConfig.luau"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "../src/server"
+      },
+      "StartTrial": {
+        "$path": "StartTrial.server.luau"
+      },
+      "Chase": {
+        "$className": "Folder",
+        "TagSession": {
+          "$path": "chase/TagSession.luau"
+        },
+        "TagGeometry": {
+          "$path": "chase/TagGeometry.luau"
+        },
+        "StartChase": {
+          "$path": "chase/StartChase.server.luau"
+        },
+        "ChaseCheck": {
+          "$path": "chase/ChaseCheck.server.luau"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "../src/client"
+        },
+        "ChaseHUD": {
+          "$path": "chase/ChaseHud.client.luau"
+        },
+        "ChaseCheck": {
+          "$path": "chase/ChaseCheck.client.luau"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "AuthorityMode": "Server",
+        "NextGenerationReplication": "Enabled",
+        "PlayerScriptsUseInputActionSystem": "Enabled",
+        "SignalBehavior": "Deferred",
+        "UseFixedSimulation": "Enabled"
+      },
+      "$attributes": {
+        "GravitasTrial": true,
+        "GravitasChase": true
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 -- Rollback adapter for the shared solver. Never cache mutable body state between ticks.
 local Run = game:GetService("RunService")
+local Players = game:GetService("Players")
 local movement = game.ReplicatedStorage.Shared.Movement
 local Motion = require(movement.Motion)
 local Rules = require(movement.Rules)
@@ -7,6 +8,10 @@ local World = require(movement.World)
 local zero = Vector3.zero
 local params, spawnPad
 local PlayerMovement = {}
+local chaseConfig
+if workspace:GetAttribute("GravitasChase") then
+	chaseConfig = require(game.ReplicatedStorage:WaitForChild("ChaseConfig"))
+end
 
 function PlayerMovement.start()
 	local arena = workspace:WaitForChild("GravitySnapTestArena")
@@ -85,8 +90,14 @@ function PlayerMovement.step(root, humanoid, context, dt)
 	local role = root:GetAttribute("TrialRole")
 	if not role then
 		if Run:IsClient() then return end
-		-- Fixed hider preset until a match service owns roles.
+		-- Original regression trial remains fixed Hider. The chase
+		-- assigns a server-owned role before this life initializes.
 		role = "Hider"
+		if chaseConfig then
+			local player = Players:GetPlayerFromCharacter(root.Parent)
+			role = player and player:GetAttribute("ChaseRole")
+			if role ~= "Seeker" and role ~= "Hider" then return end
+		end
 		root.Anchored = true
 		root:SetAttribute("TrialRole", role)
 		root:SetAttribute("BodyHeight", math.max(2.45, humanoid.HipHeight + root.Size.Y * 0.5))
@@ -96,7 +107,10 @@ function PlayerMovement.step(root, humanoid, context, dt)
 		root:SetAttribute("HeldSnap", false)
 		root:SetAttribute("HeldJump", false)
 		local home = spawnPad.Position + Vector3.yAxis * (spawnPad.Size.Y * 0.5 + root:GetAttribute("BodyHeight") + 0.1)
-		commit(root, Motion.new(params, root:GetAttribute("BodyHeight"), home), -Vector3.zAxis)
+		if chaseConfig then
+			home += Vector3.xAxis * chaseConfig.SpawnOffset * (if role == "Seeker" then -1 else 1)
+		end
+		commit(root, Motion.new(params, root:GetAttribute("BodyHeight"), home, Rules.resolve("Competitive", role)), -Vector3.zAxis)
 		return
 	end
 	local body = Motion.new(params, root:GetAttribute("BodyHeight"), root.Position, Rules.resolve("Competitive", role))

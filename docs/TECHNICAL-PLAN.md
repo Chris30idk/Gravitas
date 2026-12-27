@@ -13,6 +13,7 @@
 | src/shared/Movement | Motion solver, World queries and validation, immutable Rules presets |
 | tests/authority.project.json | Separate Studio build, Server Authority and automatic test entry points |
 | tests/authority | Fixed simulation, input contexts, rollback state, rig tracks and client presentation adapter |
+| tests/chase.project.json, tests/chase | Isolated 1v1 candidate: server role/lifecycle, tag state/geometry validation, client HUD/input, offline and Studio probes |
 | tests/SharedChecks.luau | Rules, validation, buffer timing, speed and landing checks |
 | tests/MovementChecks.luau | Client Command Bar regression suite for separate simulated movement body, collision and camera transitions |
 | default.project.json | Rojo mapping for shared, server and client scripts and base place configuration |
@@ -20,14 +21,14 @@
 
 Current run instructions and controls are in [../README.md](../README.md).
 
-**Scope** - The default playground runs locally. Only the [trial](../README.md#multiplayer-trial) validates movement on the server. It expects the generated Studio chamber with 17 static solids and the spawn. Replace that count with explicit map readiness before changing arenas. Roles, matchmaking, captures, loadouts and mobile readiness remain open.
+**Scope** - The default playground runs locally. Only the [trial](../README.md#multiplayer-trial) validates movement on the server. It expects the generated Studio chamber with 17 static solids and the spawn. Replace that count with explicit map readiness before changing arenas. The separate chase candidate implements initial roles/captures; Studio acceptance, matchmaking, loadouts and mobile readiness remain open.
 
 ## Architecture direction
 
 Use [MOVEMENT-ARCHITECTURE.md](MOVEMENT-ARCHITECTURE.md) for the shared solver, presets, input priority, authority trial and regression gates. Keep the existing Rojo roots. Add files only as a tested feature needs them.
 
 - Shared code defines movement and rules. Client code handles intent, presentation and prediction integration. Server code owns player lifecycle, role assignment, match state and authoritative outcomes.
-- Future capture checks use server positions, reach, line of sight and cooldown. Keep captures and rewards outside replayable effects. Validate loadouts, inventory, purchases and rewards on the server.
+- Chase capture checks use server positions, reach, line of sight and cooldown. Captures live outside replayable effects. See [Chase trial](CHASE-TRIAL.md). Validate loadouts, inventory, purchases and rewards on the server.
 - For mobility and role selection see [MOVEMENT-AND-ABILITIES.md](MOVEMENT-AND-ABILITIES.md). Keep loadout eligibility and point costs separate from the physics of an action.
 
 ### Maps
@@ -55,7 +56,7 @@ See [local Git instructions](../README.md#local-checkpoint). Aftman pins Rojo. C
 ### Studio pair observations, 2026-12-26
 
 - Baseline (zero shaping) reached 2 and 3 ms peak ping. Under 50 ms delay, 10 ms jitter and 0.5% configured loss each way, both clients peaked at 112 ms. Both runs passed observed movement, clips, cooldown, final position agreement (0.000 studs reported) and replacement of one character.
-- With 3 s warmup the two client-only snaps corrected in 132 and 135 ms under shaping. At 0.5 s after support, one earlier run missed the 1.5 s rollback check. A rerun timed from first input measured 597 and 1,417 ms. Investigate startup before enabling competitive play. The warmup belongs to the test only.
+- With 3 s warmup the two client-only snaps corrected in 132 and 135 ms under shaping. At 0.5 s after support, one earlier run missed the 1.5 s rollback check. A rerun timed from first input measured 597 and 1,417 ms. Investigate startup before enabling competitive play. The warmup belongs to the test only. The new `GravitasPairEarly` mode reports status at input, render gaps and prediction/recovery timing. No root cause or fix is claimed until it is reproduced in Studio.
 - These scripted checks exercise the simulation inputs. They cannot establish camera comfort, device controls, sustained server load or fairness in a real chase.
 
 | System | Checks |

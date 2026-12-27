@@ -67,10 +67,48 @@ print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "Gravi
 Check both reports for PASS, final error at most 0.1 studs and a clean respawn.
 Only this test argument enables scripted input. It waits 3 s after support
 before predicting a snap to a temporary client-only wall. For an early-spawn
-stress test, change that delay in TwoClientCheck.client.luau to 0.5 s and rebuild.
+stress test, use `"GravitasPairEarly"` instead of `"GravitasPair"`. This runs
+the same check at 0.5 s after support without editing source. The report includes
+prediction status at first pulse, input-to-prediction delay, prediction-to-recovery
+delay and largest render-frame gap. A client MISS now fails the server test.
 For individual checks, run
 `tests/SharedChecks.luau` in Play on either side or `tests/CorrectionCheck.luau`
 in the trial client at rest on the spawn pad with full charge.
+
+## 1v1 chase trial (candidate; Studio acceptance pending)
+
+Build `rojo build tests/chase.project.json -o Gravitas-Chase.rbxlx` and open
+that output separately in Studio. Start **Server & Clients** with two players.
+The first assigned player is Seeker (22 studs/s run, 112 max, 4 s snap); the
+second is Hider (20, 106, 5 s). They spawn 24 studs apart in the existing chamber.
+WASD, Q, Space, Shift/V and the camera are unchanged. The Seeker presses **E**
+within 5 studs of the Hider to attempt a tag; walls and other collision solids
+block tags. Misses and successful attempts consume a 0.6 s attack cooldown;
+both players see the confirmed result. One second of protection starts when
+both server lives are ready. One confirmed tag ends the attempt (movement
+continues). Use Studio's Reset Character on either player to start a fresh
+attempt; stop/restart to swap roles. This is intentionally not a round system.
+
+Use the trial's Edit Command Bar for the automated integration probe:
+
+```lua
+print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "GravitasChasePair"))
+```
+
+Check the PASS/FAIL result at zero shaping and again under the earlier 50 ms
+per direction, 10 ms jitter and 0.5% loss settings. It tests server geometry,
+far/near requests, roles, stale requests, duplicate captures and a respawn
+using actual chase clients. The independent offline checks run from repository
+root with Lua 5.3+ (or `texlua`):
+
+```sh
+texlua tests/chase/TagSessionChecks.lua
+texlua tests/chase/ServerChecks.lua
+```
+
+See [Chase trial](docs/CHASE-TRIAL.md) for controls, security boundaries,
+limitations and the manual acceptance matrix. The original default playground
+and fixed-Hider authority build remain the baseline comparison.
 
 ## Local checkpoint
 

@@ -23,15 +23,15 @@ Status key: [x] completed or observed in the current prototype; [ ] remaining. E
 - [x] Define [movement contracts](MOVEMENT-ARCHITECTURE.md) and extract shared solver, world queries and presets. Compare to v0.2 (1,260 simulated frames). Keep MovementChecks and SharedChecks.
 - [x] Trial server simulation, predicted anchored root, server time, snap rules, speed bounds and fixed Hider role.
 - [x] [Studio pair test](../README.md#multiplayer-trial) for independent motion, observed orientation, run/jump clips, rejected prediction, early snap, final position agreement and character replacement under simulated delay and loss.
-- [ ] Check immediate spawn, buffered rollback, cue duplication, streaming boundaries, focus changes and disconnect cleanup. Compare camera and controls in a manual chase before migration.
-- [ ] Basic server-authoritative tag with configurable reach, LOS, cooldown, prevention of through-wall captures and duplicated rewards.
-- [ ] Create a basic manual two-player chase scenario and scope out exploit validation.
+- [ ] Check immediate spawn, buffered rollback, cue duplication, streaming boundaries, focus changes and disconnect cleanup. `GravitasPairEarly` now exposes startup timing without changing the movement solver; root cause not yet demonstrated. Compare camera and controls in a manual chase before migration.
+- [ ] Accept basic server-authoritative tag with configurable reach, LOS, cooldown and duplicate prevention. Implemented in the separate chase candidate; offline tests pass, Studio acceptance remains open. No rewards yet.
+- [ ] Validate the implemented separate 1v1 chase scenario in Studio (see [matrix](CHASE-TRIAL.md)). Run the integration probe with/without shaping and verify manual play.
 
 **Gate:** a friend can see and chase you across walls and ceiling; both clients agree on roles and captures; invalid shifts cannot bypass match cooldown. Do not use player-reported position as sole evidence for capture.
 
 ## 2 — First match loop and original graybox map (P0)
 
-- [ ] Simple role assignment, head start, timer, capture status, victory conditions, spectate/reset and rapid rematch.
+- [ ] Full match loop: build on the candidate fixed role assignment and capture status; add head start, timer, victory, spectate/reset and rapid rematch.
 - [ ] Build Orbital Station V0 with a ceiling and all six traversable orientations. A central chamber, connected small rooms and multiple routes. Use reusable simple modules.
 - [ ] Enforce valid target geometry and map bounds; check paths using only baseline movement with a five-second hider cooldown.
 - [ ] Evaluate 1v1 then 1v2; compare 5/4-second hider/seeker cooldown versus a shorter preset; compare direct tags and marked pursuit if needed.

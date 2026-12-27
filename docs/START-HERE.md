@@ -20,13 +20,14 @@ Last organized: 2026-12-26. This document reflects the current design discussion
 - **Implemented and accepted in playtesting:** single-player Gravity Snap, momentum retention, wall/ceiling traversal, assisted targeting, camera easing, animations, optional mouse lock and feedback.
 - **Source checkpoint** — `gravity-snap-v0.2` at `b963e78`. [Git and restore instructions](../README.md#local-checkpoint). Studio geometry is separate. A fresh build generates a simplified chamber on Studio Play.
 - **Default playground** - local movement, 0.52 s cooldown, R reset. Local backup `Gravitas-v0.2-backup.rbxl` is separate from Git.
-- **[Studio multiplayer trial](../README.md#multiplayer-trial)** - server simulation, prediction, replicated avatars, 5 s cooldown for both players. Seeker (4 s) exists in Rules only. No player collision, capture, role assignment, rounds or loadouts.
+- **[Studio multiplayer trial](../README.md#multiplayer-trial)** - server simulation, prediction, replicated avatars, 5 s cooldown for both players. No player collision, capture, role assignment, rounds or loadouts in that baseline build.
+- **[1v1 chase candidate](CHASE-TRIAL.md)** — separate build, role assignment, server-owned E tag, spawn protection, replicated capture status and reset-to-retry. Offline checks passed; Studio/network/manual acceptance pending.
 
 ## Next session — first achievable milestone
 
-1. Repeat the automated pair check after network changes. Inspect early spawn, buffered corrections, focus, disconnects and cue replay.
-2. Play a manual two-person chase in the trial. Check aim, reversal comfort and observer readability.
-3. Add server-side tag and role assignment, then rounds. Use [roadmap gates 0-2](ROADMAP.md) before adding parkour.
+1. Run `GravitasPair` and `GravitasPairEarly` in the baseline build. Inspect startup correction telemetry, buffered corrections, focus, disconnects and cue replay.
+2. Run `GravitasChasePair` and the [manual chase acceptance matrix](CHASE-TRIAL.md) with two players, with and without shaping. Check aim, reversal comfort, capture fairness and observer readability.
+3. Once gate 1 is accepted, build the short match loop (gate 2). Do not add parkour until the chase is playable and stable.
 
 Stop adding content if the chase is not enjoyable yet. Use the roadmap's acceptance criteria before expanding.
 

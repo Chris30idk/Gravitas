@@ -3,10 +3,11 @@ local Players = game:GetService("Players")
 local studio = game:GetService("StudioTestService")
 if not game:GetService("RunService"):IsStudio() or not workspace:GetAttribute("GravitasTrial") then return end
 local ok, args = pcall(function() return studio:GetTestArgs() end)
-if not ok or args ~= "GravitasPair" then return end
+if not ok or (args ~= "GravitasPair" and args ~= "GravitasPairEarly") then return end
 
 local sync = Instance.new("RemoteEvent")
 sync.Name = "TwoClientCheck"
+sync:SetAttribute("CorrectionWarmup", if args == "GravitasPairEarly" then 0.5 else 3)
 local phase, ready, reports, respawned = "ready", {}, {}, {}
 local results = {}
 local function finish(status)
@@ -35,6 +36,7 @@ sync.OnServerEvent:Connect(function(player, event, result, own, peer)
 		local there = (peer - other.Character.PrimaryPart.Position).Magnitude
 		local errorStuds = math.max(here, there)
 		table.insert(results, string.format("%s | max final error %.3f studs", result, errorStuds))
+		if not string.find(result, "  PASS\n", 1, true) then finish("FAIL client regression") return end
 		if root:GetAttribute("LaunchId") ~= 2 or errorStuds > 0.1 then finish("FAIL server disagreement") return end
 		reports[player] = true
 		if not reports[pair[1]] or not reports[pair[2]] then return end

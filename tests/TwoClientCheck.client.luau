@@ -41,7 +41,7 @@ local runId = animationId(clips.run:FindFirstChildOfClass("Animation"))
 local jumpId = animationId(clips.jump:FindFirstChildOfClass("Animation"))
 repeat task.wait() until own:GetAttribute("Supported")
 -- Isolate steady-state rollback from Studio startup stalls.
-task.wait(3)
+task.wait(sync:GetAttribute("CorrectionWarmup") or 3)
 local corrected, detail = pcall(require, game.ReplicatedStorage.CorrectionCheck)
 if not corrected then warn(detail) end
 local started, side

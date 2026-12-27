@@ -14,7 +14,7 @@
 | Ordinary gravity | 122 studs/s² | Start same | Start same |
 | Snap buffer / jump buffer / grace | 0.13 / 0.14 / 0.10 s | Start same | Start same |
 
-Both proposed presets exist in `src/shared/Movement/Rules.luau`. Only Hider runs in the multiplayer trial. Preserve the fast playground for chains. Compare 5 seconds to 3 seconds or rechargeable charges in real matches, varying one parameter at a time.
+Both proposed presets exist in `src/shared/Movement/Rules.luau`. Only Hider runs in the baseline multiplayer trial; the separate chase candidate exercises both roles. Preserve the fast playground for chains. Compare 5 seconds to 3 seconds or rechargeable charges in real matches, varying one parameter at a time.
 
 ## Base movement
 
@@ -32,6 +32,7 @@ The [movement specification](MOVEMENT-ARCHITECTURE.md) owns input priority, mome
 | Jump | Space | Space; contextual vault/wall kick if equipped and valid |
 | Crouch/slide | Not implemented | Ctrl or C; landing-window roll if valid |
 | Aim mode | Shift or V | Preserve both toggles. Test automatic sprint before adding a new bind. |
+| Tag | E (Seeker, chase candidate only) | Server-validated short-reach action |
 | Role abilities | Not implemented | Two clear rebindable buttons |
 | Reset | R | Practice only. No exploitable instant reset in matches. |
 
