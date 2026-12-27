@@ -94,6 +94,17 @@ pair probes for movement regressions. The scripted opening run lasts 0.55 s,
 so verify sustained full speed and observer animation manually with two clients
 at zero shaping and again with delay/loss before accepting sprint tuning.
 
+## Contextual vault
+
+Trial candidate. A standing ground jump with forward intent and at least
+18 studs/s probes up to 0.36 s ahead of the capsule. A near-square approach,
+a level top on the same solid 1–8.25 studs high and a clear head arc allow
+a height-dependent launch capped at 56 studs/s along personal up. The
+solver preserves tangent velocity and sweeps normally throughout the jump.
+Failed probes, slide jumps and grace jumps use ordinary jump lift. Moving
+off line after launch can still cause contact. Check the left Low_Block
+lane in SharedChecks and compare both aim modes manually.
+
 ## Air steering
 
 Trial candidate for jumps and ledge departures. The previous projection

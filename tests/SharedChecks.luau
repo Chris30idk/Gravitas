@@ -185,4 +185,22 @@ transfer.grounded = true
 assert(transfer:dash(x) and transfer:launch({point = north, normal = Vector3.zAxis}))
 assert(math.abs(transfer.vel.X - runner.DashCarry * runner.Carry) < 0.01, "Dash snap carry")
 assert(transfer.dashLock == runner.DashCooldown and transfer.cooldown == runner.Cooldown, "Separate recharges")
-return "Shared motion, sprint, slide and dash checks passed"
+-- Run along the left side of Low_Block, clear of the inclined platform.
+local forward = Vector3.zAxis
+for _, hz in {30, 60, 120} do
+	local rules = Rules.resolve("Practice", "Hider")
+	local function approach(z, speed, wish)
+		local b = Motion.new(params, 2.887, Vector3.new(28, 0.25 + 2.887 + rules.Skin, z), rules)
+		b.grounded, b.vel, b.jumpTime = true, forward * speed, rules.JumpBuffer
+		b:advance(1/hz, wish, true)
+		return b
+	end
+	local vault = approach(23, 28, forward)
+	assert(vault.vel.Y + rules.Gravity/hz > rules.Jump and vault.vel.Z > 27.99, "Missing vault lift or carry")
+	for _ = 2, math.floor(hz * 0.70) do vault:advance(1/hz, forward, true) end
+	assert(vault.grounded and vault.pos.Z > 39 and vault.pos.Y > 11, "Failed to clear Low_Block")
+	for _, b in {approach(23, 12, forward), approach(23, 28, Vector3.zero), approach(29, 28, forward)} do
+		assert(math.abs(b.vel.Y + rules.Gravity/hz - rules.Jump) < 0.01, "Expected ordinary jump")
+	end
+end
+return "Shared motion, sprint, slide, dash and vault checks passed"

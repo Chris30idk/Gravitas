@@ -66,6 +66,14 @@ and drag to orbit in free aim. **Ctrl** toggles center aim, **Shift** sprints wh
 and **C** slides. Either side of the keyboard works for Ctrl and Shift.
 Controller and touch keep progressive sprint near full stick deflection.
 
+### Contextual vault (trial candidate)
+
+Sprint toward the left side of Low_Block from the center of the chamber.
+Hold forward and tap **Space** about 8 studs before the front edge.
+The jump adapts to the obstacle and carries your approach speed onto the
+top. Try a slower approach or release forward before jumping to compare
+with an ordinary jump. The candidate uses the existing jump animation.
+
 ### Movement feedback (trial candidate)
 
 Try a sideways Q, then C and Space. Check how the view follows the turn

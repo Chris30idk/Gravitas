@@ -4,6 +4,7 @@ local World = require(script.Parent.World)
 local groundRun = require(script.Parent.GroundRun)
 local Slide = require(script.Parent.Slide)
 local Dash = require(script.Parent.Dash)
+local vaultLift = require(script.Parent.Vault)
 local Motion = {}
 Motion.__index = Motion
 local Y, ZERO = Vector3.yAxis, Vector3.zero
@@ -119,9 +120,12 @@ function Motion:step(dt, wish, sprint)
 	self.cooldown = math.max(0, self.cooldown - dt)
 	if self.jumpTime > 0 then Dash.release(self) end
 	self.grace = if self.grounded then self.rules.Grace else math.max(0, self.grace - dt)
+	local wasLow = self.low
 	if self.rules.SlideDuration > 0 then Slide.prepare(self, dt, World) end
 	if not self.low and self.jumpTime > 0 and self.grace > 0 then
-		self.vel = flat(self.vel, up) + up * self.rules.Jump
+		local travel = flat(self.vel, up)
+		local lift = self.grounded and not wasLow and vaultLift(self, travel, wish, World)
+		self.vel = travel + up * (lift or self.rules.Jump)
 		self.grounded, self.grace, self.jumpTime = false, 0, 0
 	end
 	self.jumpTime = math.max(0, self.jumpTime - dt)
